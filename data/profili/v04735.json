@@ -1,0 +1,1 @@
+{"id":"v04735","d":[0.0,2.57,5.15,7.72,10.3,12.87,15.45,18.02,20.6],"q":[25.2,25.2,25.3,25.3,25.3,25.3,25.3,25.3,25.3],"segmenti":[[0,8]],"pezzi":[[0.0,20.6]],"poi":[],"usi":{"base_m":100,"pend":[0.5,0.0,6.3],"accessibilita":{"limite":5.0,"esito":"incerto"},"ciclabilita":{"limite":5.0,"esito":"incerto"},"mezzi_pesanti":{"classe":"F","limite":10.0,"deroga":11.0,"esito":"entro"}}}

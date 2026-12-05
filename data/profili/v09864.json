@@ -1,0 +1,1 @@
+{"id":"v09864","d":[0.0,2.68,5.35,8.03,10.71,13.38,16.06],"q":[10.3,10.3,10.3,10.3,10.3,10.3,10.3],"segmenti":[[0,6]],"pezzi":[[0.0,16.06]],"poi":[],"usi":{"base_m":100,"pend":[0.3,0.0,9.4],"accessibilita":{"limite":5.0,"esito":"incerto"},"ciclabilita":{"limite":5.0,"esito":"incerto"}},"civici":{"pari":{"n":16,"da":2,"a":36},"dispari":{"n":17,"da":1,"a":35},"fonte":"anncsu"}}

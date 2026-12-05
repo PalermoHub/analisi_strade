@@ -1,0 +1,1 @@
+{"id":"v09045","d":[0.0,2.6,5.2,7.8,10.4,13.0,15.59,18.19,20.79],"q":[26.0,26.0,26.0,26.0,26.0,26.0,26.0,26.0,26.0],"segmenti":[[0,8]],"pezzi":[[0.0,20.79]],"poi":[],"usi":{"base_m":100,"pend":[0.1,0.0,6.7],"accessibilita":{"limite":5.0,"esito":"incerto"},"ciclabilita":{"limite":5.0,"esito":"incerto"},"mezzi_pesanti":{"classe":"F","limite":10.0,"deroga":11.0,"esito":"entro"}}}

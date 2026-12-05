@@ -1,0 +1,1 @@
+{"id":"v03558","d":[0.0,2.6,5.2,7.8,10.4,13.0,15.6,18.2,20.8],"q":[33.6,33.5,33.5,33.5,33.4,33.4,33.4,33.3,33.3],"segmenti":[[0,8]],"pezzi":[[0.0,20.8]],"poi":[],"usi":{"base_m":100,"pend":[1.2,0.0,6.5],"accessibilita":{"limite":5.0,"esito":"incerto"},"ciclabilita":{"limite":5.0,"esito":"incerto"},"mezzi_pesanti":{"classe":"E","limite":8.0,"deroga":9.0,"esito":"entro"}}}
