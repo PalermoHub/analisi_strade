@@ -12,7 +12,7 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
     'tab-incidenti': 'Incidenti stradali in relazione alla pendenza',
     'tab-misura': 'Come sono stati calcolati i valori',
   };
-  const INFO = { fonti: 'Fonti dei dati', guida: 'Guida all’uso', credits: 'Crediti e licenze' };
+  const INFO = { fonti: 'Fonti dei dati', guida: 'Guida all’uso', credits: 'Crediti' };
   const AZ = { mappa: 'Torna alla mappa', scheda: 'Profilo della strada scelta', accessibilita: 'Accessibilità per territorio', isocrone: 'Raggiungibilità a piedi, in carrozzina, in bici o in e-bike', percorso: 'Percorso in carrozzina', incidenti: 'Incidenti per pendenza' };
 
   function descrivi(b) {
