@@ -296,12 +296,28 @@
         <p>Conta solo la pendenza e la presenza di scale: fondo, larghezza, marciapiedi, scivoli e cordoli non sono noti. È uno strumento di screening, da verificare sul posto.</p>
 
         <h3>13 bis. Il tab «Dove arrivo»</h3>
-        <p>Mostra <strong>fin dove si arriva a piedi</strong> da un punto qualsiasi. Tocca la mappa: le strade raggiungibili entro il tempo scelto (da 1 a 30 minuti) si colorano dal più vicino (chiaro) al più lontano (scuro).</p>
+        <p>Risponde a una domanda semplice: <strong>da qui, fin dove arrivo a piedi in un certo tempo?</strong> È utile per capire quanto è «vicino» un servizio, una scuola o una fermata, e come cambia la risposta per chi cammina piano, per chi ha un passeggino o una carrozzina, per chi deve evitare le scale.</p>
+        <p><strong>Come si usa</strong></p>
+        <ol>
+          <li><strong>Scegli il punto di partenza.</strong> Trascina l’<em>omino</em> arancione dal pannello sulla mappa (come il Pegman di Google), oppure tocca direttamente un punto. Il punto si aggancia all’incrocio più vicino, entro 300 m; poi lo puoi trascinare per spostarlo e il calcolo si aggiorna subito.</li>
+          <li><strong>Scegli il profilo</strong> di chi cammina: Medio, Bambino, Incinta / bagagli, Anziano, Carrozzina. Ogni profilo imposta una velocità e se le scale sono consentite; se cambi a mano velocità o scale, il profilo diventa «Personalizzato».</li>
+          <li><strong>Regola il tempo</strong> a disposizione, da 1 a 30 minuti, e, se vuoi, la <strong>velocità</strong> (da 0,8 a 1,8 m/s).</li>
+          <li><strong>Accendi o spegni</strong> tre interruttori: «Consenti le scale», «Le salite rallentano», «Attendi ai semafori». Provare con e senza mostra quanto ciascun ostacolo pesa sul risultato.</li>
+        </ol>
+        <p><strong>Che cosa si vede.</strong> Le strade raggiungibili si colorano in base al tempo di cammino: dal più vicino (chiaro) al più lontano (scuro). Sotto i comandi, la legenda mostra la scala da 0 minuti al tempo scelto; puoi cambiare la tavolozza (Blu, Viridis, Magma, Verde, Caldo), e la scelta viene ricordata. Una riga di riepilogo dice quanti incroci e quanti chilometri di strade sono stati raggiunti.</p>
+        <figure><img src="img/guida/16-dove-arrivo.jpg" alt="Tab Dove arrivo con l’omino, i profili di cammino, il cursore del tempo a 15 minuti e, in mappa, le strade raggiungibili colorate dal chiaro (vicino) allo scuro (lontano) attorno al punto di partenza" loading="lazy" width="1440" height="900"><figcaption>Il tab «Dove arrivo»: le strade raggiungibili in 15 minuti a piedi dal punto scelto (profilo Medio): 1.628 incroci e 103,2 km di strade.</figcaption></figure>
+        <p><strong>Come funziona il calcolo.</strong> Tutto avviene nel tuo browser, sulla rete stradale e pedonale dell’app (strade, sentieri, scale):</p>
         <ul>
-          <li>I <strong>profili</strong> (Medio, Bambino, Incinta / bagagli, Anziano, Carrozzina) impostano velocità e scale; con «Personalizzato» le regoli tu. Le velocità sono preset editoriali tra 0,8 e 1,8 m/s, non misure.</li>
-          <li>Le <strong>salite rallentano</strong> secondo il modello di Tobler sulle pendenze del DTM; le scale si percorrono al 60% della velocità e sono escluse in carrozzina; ai <strong>semafori</strong> (OpenStreetMap) si aspettano 20 secondi in media.</li>
-          <li>L’indirizzo della pagina conserva punto, tempo, velocità e profilo: si può condividere. Non sono noti marciapiedi, attraversamenti, cordoli o fondo.</li>
+          <li>il tempo su ogni tratto è <em>lunghezza ÷ velocità</em>, corretta dalla pendenza;</li>
+          <li>le <strong>salite rallentano</strong> e le discese accelerano un po’, secondo il modello di Tobler, sulle pendenze del modello del terreno (DTM 5 m);</li>
+          <li>sulle <strong>scale</strong> si va al 60% della velocità; in carrozzina le scale sono escluse;</li>
+          <li>ai <strong>semafori</strong> (da OpenStreetMap) si aspettano in media 20 secondi;</li>
+          <li>un tratto è colorato se si arriva al suo estremo entro il tempo scelto.</li>
         </ul>
+        <figure><img src="img/guida/17-dove-arrivo-carrozzina.jpg" alt="Tab Dove arrivo con il profilo Carrozzina, scale escluse: la zona raggiunta è più piccola e frastagliata rispetto al profilo Medio, dallo stesso punto di partenza" loading="lazy" width="1440" height="900"><figcaption>Lo stesso punto con il profilo «Carrozzina»: senza scale e con velocità minore l’area raggiunta si riduce e cambia forma: 77,8 km di strade invece di 103,2.</figcaption></figure>
+        <p><strong>Condividere.</strong> L’indirizzo della pagina conserva punto, tempo, velocità, scale e profilo: copialo (o usa il pulsante di condivisione) e chi lo apre vede lo stesso risultato.</p>
+        <p class="guida-nota">Attenzione: le velocità dei profili sono preset editoriali tra 0,8 e 1,8 m/s, non misure su persone. Non sono noti marciapiedi, attraversamenti, cordoli, fondo e traffico: è uno strumento di screening, non un percorso verificato. Per un tragitto preciso in carrozzina usa il tab «Percorso».</p>
+
         <h3>14. Il tab «Incidenti»</h3>
         <p>Mette a confronto gli incidenti stradali con la pendenza delle strade:</p>
         <ul>
