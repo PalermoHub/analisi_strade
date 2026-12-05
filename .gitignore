@@ -1,6 +1,7 @@
 # Lista bianca: si pubblica solo ciò che serve all'app online.
 *
 !.gitignore
+!README.md
 !index.html
 !css/
 !css/*.css

@@ -1,0 +1,66 @@
+# Salite e discese di Palermo
+
+Mappa interattiva dei **profili altimetrici di strade e sentieri di Palermo**: si clicca una via e il profilo compare sulla mappa, come una fascia raddrizzata accanto al percorso, con lunghezza, salita, discesa e pendenza di ogni tratto.
+
+**Sito online:** <https://palermohub.github.io/analisi_strade/>
+
+Un progetto di [OpenDataSicilia](https://www.opendatasicilia.it/) · PalermoHub.
+
+## Cosa si può fare
+
+- **Scheda**: profilo di una via, con due cerchi da trascinare per scegliere un tratto (lunghezza, salita, discesa, pendenza media e massima) e una sonda che legge la quota. Le strade sono colorate per pendenza media (soglie 5 / 8 / 12 %).
+- **Vista 3D**: terreno dal modello digitale a 5 m, rilievo ombreggiato e profilo come «tenda» lungo il tracciato.
+- **Accessibilità**: indice di accessibilità universale per via (pendenza, fondo stradale) e priorità pesata per residenti piccoli e anziani e per i luoghi vicini.
+- **Dove arrivo**: si tocca un punto e si colorano le strade raggiungibili a piedi entro un tempo scelto.
+- **Isocrone**: persone entro 5, 10, 15 minuti a piedi da fermate, scuole, pronto soccorso, con e senza pendenza (tempi di Tobler).
+- **Percorso**: percorso in carrozzina o con il passeggino tra due punti, con pendenza massima regolabile.
+- **Incidenti**: incidenti stradali 2015–2023 per classe di pendenza.
+- **Come è stato misurato**: metodo, limiti e fonti, anche dentro l'app.
+- Ricerca per circoscrizione, quartiere, UPL, via, sentiero e numero civico; filtro per classe di pendenza dalla legenda; posizione della mappa e vista nell'indirizzo, con pulsante **Condividi**.
+
+## Aprirlo in locale
+
+È un sito statico, senza build:
+
+```
+python3 -m http.server 8765
+```
+
+poi `http://localhost:8765/`. Serve una connessione per la mappa base.
+
+## Cosa c'è nel repository
+
+| Cartella | Contenuto |
+| --- | --- |
+| `index.html`, `css/`, `js/` | l'app (MapLibre GL JS, JavaScript senza framework) |
+| `data/` | strade, sentieri e profili (`data/profili/`, un file per via, caricato al click), indici, isocrone, incidenti, fonti |
+| `tiles/` | tile del terreno (`terrain/`, Terrarium) e del rilievo ombreggiato (`dem/`), zoom 8–15 |
+| `img/` | logo e immagini della guida |
+
+Gli script di elaborazione (Python), i dati grezzi e le note di lavoro non sono pubblicati qui.
+
+## Dati e fonti
+
+| Dato | Fonte | Licenza |
+| --- | --- | --- |
+| Strade, sentieri, aree pedonali | © contributori OpenStreetMap | ODbL |
+| Quote | HR-DTM-5m, modello digitale del terreno a 5 m (Panza et al. 2026) | CC BY 4.0 |
+| Numeri civici | ANNCSU (Agenzia delle Entrate e ISTAT) | CC BY 4.0 |
+| Residenti | ISTAT, Censimento permanente 2021 | CC BY 4.0 |
+| Incidenti stradali 2015–2023 | open data | CC BY 4.0 |
+| Mappa base | OpenFreeMap (Positron), © OpenMapTiles, dati OpenStreetMap | ODbL / CC BY 4.0 |
+
+L'elenco completo, con gli enti e le licenze ancora **da verificare** (fermate, scuole, pronto soccorso, confini), è in `data/fonti.json` e nella finestra «Fonti e documenti» dell'app. Le soglie di pendenza seguono il DM 236/1989, il DM 557/1999 e il DM 6792/2001.
+
+## Limiti da conoscere
+
+- Il modello del terreno è «nudo»: ponti, viadotti e sottopassi risultano appiattiti sul terreno.
+- Fuori dalla copertura del modello le quote mancano e il profilo si interrompe.
+- Non c'è una quota di riferimento indipendente (GNSS, caposaldi): il profilo coincide con il modello, non è detto che il modello sia esatto.
+- Le strade con lo stesso nome formano una sola via nel grafico; le carreggiate parallele contano una volta.
+- Indici e priorità sono stime di supporto alla lettura, non misure ufficiali; pesi e soglie vanno concordati con chi li usa.
+- Verificato solo con Chromium a 1280 e 375 px; il tocco su dispositivo reale non è stato provato.
+
+## Licenza
+
+Codice sotto [licenza MIT](LICENSE). I dati restano sotto le licenze delle rispettive fonti (vedi sopra).
