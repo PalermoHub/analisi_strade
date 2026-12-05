@@ -638,30 +638,65 @@ function creaBarraMappa(mappa, home, info) {
   };
   const el = document.createElement('div');
   el.className = 'maplibregl-ctrl barra-mappa';
-  const voci = [
-    ['home', 'Torna alla vista iniziale', () => mappa.fitBounds(home.bbox, { padding: paddingHome(), bearing: 0, pitch: 0 })],
-    ['sat', 'Vista satellitare', () => attivaSatellite(!satellite)],
-    ['rilievo', 'Mostra o nascondi il rilievo colorato (solo carta di base)', () => attivaRilievoColorato(!rilievoOn)],
-    ['aree', 'Mostra o nascondi aree pedonali e piazze', () => attivaAree(!areeOn)],
-    ['bussola', 'Riporta il nord in alto', () => mappa.easeTo({ bearing: 0, pitch: modo3d ? mappa.getPitch() : 0 })],
-    ['cubo', 'Vista 3D', () => attiva3D(!modo3d)],
-    ['piu', 'Ingrandisci', () => mappa.zoomIn()],
-    ['meno', 'Riduci', () => mappa.zoomOut()],
-    ['gps', 'Vai alla mia posizione', () => navigator.geolocation?.getCurrentPosition(
-      p => mappa.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: Math.max(mappa.getZoom(), 15) }),
-      () => { b.gps.title = 'Posizione non disponibile'; })],
-    ['cond', 'Condividi: copia il link a questa vista', condividiVista],
-    ['info', 'Guida, fonti e credits', () => info.apri('guida')],
-    ['schermo', 'Schermo intero', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()],
-  ];
+  // Gerarchia: sempre a vista solo ciò che serve ogni momento (zoom, vista iniziale, posizione);
+  // i quattro livelli stanno dietro un solo pulsante «Livelli», con etichette; la bussola compare quando la mappa è ruotata.
   const b = {};
-  for (const [k, t, f] of voci) {
+  const bottone = (k, t, f, cl) => {
     const bt = document.createElement('button');
-    bt.type = 'button'; bt.title = t; if (k === 'cubo') bt.id = 'b3d'; if (k === 'sat') bt.id = 'bsat'; if (k === 'rilievo') bt.id = 'brilievo'; if (k === 'aree') bt.id = 'baree';
-    if (['cubo', 'sat', 'rilievo', 'aree'].includes(k)) bt.setAttribute('aria-pressed', k === 'rilievo' ? 'true' : 'false'); bt.setAttribute('aria-label', t);
+    bt.type = 'button'; bt.title = t; bt.setAttribute('aria-label', t); if (cl) bt.className = cl;
     bt.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
-    bt.addEventListener('click', f); el.append(bt); b[k] = bt;
+    bt.addEventListener('click', f); b[k] = bt; return bt;
+  };
+  const gruppo = (nome, bottoni, cl = '') => {
+    const g = document.createElement('div');
+    g.className = 'bm-gruppo ' + cl; g.setAttribute('role', 'group'); g.setAttribute('aria-label', nome);
+    g.append(...bottoni); return g;
+  };
+
+  // Riga in alto: Livelli (con testo) · Condividi · Guida · Schermo intero
+  const liv = document.createElement('div'); liv.className = 'bm-livelli';
+  const bLiv = document.createElement('button');
+  bLiv.type = 'button'; bLiv.className = 'bm-liv-btn'; bLiv.id = 'bliv'; bLiv.title = 'Livelli della mappa'; bLiv.setAttribute('aria-expanded', 'false'); bLiv.setAttribute('aria-controls', 'bm-menu');
+  bLiv.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ico.sat}</svg><span>Livelli</span>`;
+  const menu = document.createElement('div'); menu.className = 'bm-menu'; menu.id = 'bm-menu'; menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', 'Livelli della mappa'); menu.hidden = true;
+  const livelli = [
+    ['sat', 'bsat', 'Satellite', 'Vista satellitare', () => attivaSatellite(!satellite), 'false'],
+    ['rilievo', 'brilievo', 'Rilievo colorato', 'Mostra o nascondi il rilievo colorato (solo carta di base)', () => attivaRilievoColorato(!rilievoOn), 'true'],
+    ['aree', 'baree', 'Aree pedonali', 'Mostra o nascondi aree pedonali e piazze', () => attivaAree(!areeOn), 'false'],
+    ['cubo', 'b3d', 'Vista 3D', 'Vista 3D', () => attiva3D(!modo3d), 'false'],
+  ];
+  for (const [k, id, testo, t, f, on] of livelli) {
+    const r = document.createElement('button');
+    r.type = 'button'; r.id = id; r.className = 'bm-riga'; r.title = t; r.setAttribute('aria-pressed', on);
+    r.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg><span>${testo}</span><i class="sw" aria-hidden="true"></i>`;
+    r.addEventListener('click', f); menu.append(r); b[k] = r;
   }
+  const chiudiMenu = () => { menu.hidden = true; bLiv.setAttribute('aria-expanded', 'false'); };
+  bLiv.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; bLiv.setAttribute('aria-expanded', String(!menu.hidden)); });
+  document.addEventListener('click', e => { if (!liv.contains(e.target)) chiudiMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { chiudiMenu(); bLiv.focus(); } });
+  liv.append(bLiv, menu);
+  const azioni = [
+    bottone('cond', 'Condividi: copia il link a questa vista', condividiVista),
+    bottone('info', 'Guida, fonti e credits', () => info.apri('guida')),
+    bottone('schermo', 'Schermo intero', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
+  ];
+
+  // Colonna sotto: orientamento e zoom
+  const nav = gruppo('Navigazione e zoom', [
+    bottone('bussola', 'Riporta il nord in alto', () => mappa.easeTo({ bearing: 0, pitch: modo3d ? mappa.getPitch() : 0 }), 'bm-bussola'),
+    bottone('home', 'Torna alla vista iniziale', () => mappa.fitBounds(home.bbox, { padding: paddingHome(), bearing: 0, pitch: 0 })),
+    bottone('gps', 'Vai alla mia posizione', () => navigator.geolocation?.getCurrentPosition(
+      p => mappa.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: Math.max(mappa.getZoom(), 15) }),
+      () => { b.gps.title = 'Posizione non disponibile'; })),
+    bottone('piu', 'Ingrandisci', () => mappa.zoomIn()),
+    bottone('meno', 'Riduci', () => mappa.zoomOut()),
+  ], 'bm-nav');
+  const riga = document.createElement('div'); riga.className = 'bm-riga-alta';
+  riga.append(nav, liv);
+  el.append(riga, gruppo('Azioni', azioni, 'bm-azioni'));
+  const mostraBussola = () => nav.classList.toggle('ruotata', Math.abs(mappa.getBearing()) > 1 || mappa.getPitch() > 1);
+  mappa.on('rotate', mostraBussola); mappa.on('pitch', mostraBussola); mostraBussola();
   const ago = b.bussola.querySelector('.ago');
   const ruota = () => { ago.style.transformOrigin = '12px 12px'; ago.style.transform = `rotate(${-mappa.getBearing()}deg)`; };
   mappa.on('rotate', ruota); ruota();
