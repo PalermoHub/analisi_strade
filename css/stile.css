@@ -624,7 +624,7 @@ body{grid-template-rows:minmax(0,1fr)}
 .barra-mappa.esteso{width:13.5rem}
 /* la linguetta «Scheda» sta sul bordo destro a metà altezza: la barra le lascia il posto (solo dove la linguetta c'è) */
 @media (min-width:641px){.barra-mappa{margin-right:2.25rem!important}}
-.barra-mappa button{position:relative;display:flex;align-items:center;gap:.75rem;width:100%;height:1.25rem;padding:0 .5625rem;border:0;border-radius:1.125rem;background:none;color:var(--ink);font:inherit;font-size:var(--t-s);font-weight:600;text-align:left;white-space:nowrap;cursor:pointer;box-shadow:none}
+.barra-mappa button{position:relative;display:flex;align-items:center;gap:.75rem;width:100%;height:2.25rem;padding:0 .5625rem;border:0;border-radius:1.125rem;background:none;color:var(--ink);font:inherit;font-size:var(--t-s);font-weight:600;text-align:left;white-space:nowrap;cursor:pointer;box-shadow:none}
 .barra-mappa button:hover{background:var(--acc-s)}
 .barra-mappa button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .barra-mappa svg{flex:none;width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
