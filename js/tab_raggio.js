@@ -307,7 +307,7 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
       }
       calcola(true); aggiorna();
     },
-    nascondi() { attivo = false; scriviElenco(); onAttesa?.(false); if (new URLSearchParams(location.search).has('raggio')) history.replaceState(null, '', conLink('')); },
+    nascondi() { attivo = false; s.origine = null; ris = null; calcola(false); if (ui) aggiorna(); scriviElenco(); onAttesa?.(false); if (new URLSearchParams(location.search).has('raggio')) history.replaceState(null, '', conLink('')); },
     // stato per il link di condivisione (null se non c'è un punto di partenza)
     stato() { return s.origine ? { c: [+s.origine.lon.toFixed(5), +s.origine.lat.toFixed(5)], t: s.budget, v: s.v, s: s.scale ? 1 : 0, p: s.profilo } : null; },
     clic, sposta, descrivi,
