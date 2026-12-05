@@ -20,7 +20,8 @@ export function righe(dati, livello, opz) {
   const lista = dati?.livelli?.[livello];
   if (!lista?.length) return [];
   const out = lista.map(t => ({ id: t.id, nome: t.nome, vie: (t.top || []).map(([id]) => id), ...misure(t, opz) })).filter(r => r.pop);
-  for (const r of out) { r.affidabile = r.pop >= POP_MIN; r.etichetta = etichetta(r); }
+  for (const r of out) { r.affidabile = r.pop >= POP_MIN; r.etichetta = etichetta(r);
+    r.grande = pct(r.quota); r.riga = `${it(r.oltre)} residenti oltre il limite${r.incerto ? ` · altri ${it(r.incerto)} nell’incertezza` : ''}`; r.dettaglio = ''; r.pieno = Math.min(r.quota, 1); r.scala = 'scala 0–100% dei residenti'; }
   out.sort((a, b) => (b.affidabile - a.affidabile) || (b.oltre - a.oltre));
   const max = Math.max(0, ...out.filter(r => r.affidabile).map(r => r.oltre)) || Math.max(0, ...out.map(r => r.oltre));
   for (const r of out) r.barra = max ? Math.min(r.oltre / max, 1) : 0;

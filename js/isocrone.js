@@ -23,6 +23,15 @@ export function etichetta(m, soglia, criterio) {
   return `entro ${soglia}′: ${pt(m.piatto)} a piano → ${pt(m.corretto)} con la pendenza${delta}`;
 }
 
+// Presentazione a tre livelli (valore grande · scala · riga secondaria), uguale alle altre classifiche.
+function presenta(m, opz) {
+  const pt = x => `${Math.round(x * 100)}%`, sg = opz.soglia;
+  const delta = m.dmin != null && Math.abs(m.dmin) >= 0.05 ? ` · ${m.dmin > 0 ? '+' : '−'}${dec(Math.abs(m.dmin))} min in media` : '';
+  if (opz.criterio === 'persone') return { grande: Math.round(m.persone).toLocaleString('it-IT'), riga: `residenti in meno entro ${sg}′ (${pt(m.piatto)} → ${pt(m.corretto)})${delta}`, pieno: null, scala: 'scala relativa al massimo' };
+  if (opz.criterio === 'senza') return { grande: pt(m.senza), riga: `${Math.round(m.senza_persone).toLocaleString('it-IT')} residenti senza il servizio entro ${sg}′ · a piano ${pt(1 - m.piatto)}`, pieno: m.senza, scala: 'scala 0–100%' };
+  return { grande: pt(m.perdita), riga: `fuori soglia per la pendenza · entro ${sg}′: ${pt(m.piatto)} a piano → ${pt(m.corretto)}${delta}`, pieno: m.perdita, scala: 'scala 0–100%' };
+}
+
 // Criteri di ordinamento: «quota» = quota di residenti che la pendenza porta fuori soglia (predefinito);
 // «persone» = quanti residenti in numero assoluto; «senza» = quota di residenti senza il servizio entro la soglia, comunque (i «deserti»).
 export const CRITERI = { quota: r => r.perdita, persone: r => r.persone, senza: r => r.senza };
@@ -33,7 +42,7 @@ export function righe(dati, livello, opz) {
   if (!lista?.length) return [];
   const soglie = dati.parametri.soglie_min;
   const out = lista.map(t => ({ id: t.id, nome: t.nome, ...misure(t, opz, soglie) })).filter(r => r.pop);
-  for (const r of out) { r.affidabile = r.pop >= POP_MIN; r.etichetta = etichetta(r, opz.soglia, opz.criterio); }
+  for (const r of out) { r.affidabile = r.pop >= POP_MIN; r.etichetta = etichetta(r, opz.soglia, opz.criterio); Object.assign(r, presenta(r, opz)); }
   out.sort((a, b) => (b.affidabile - a.affidabile) || (crit(b) - crit(a)));
   const max = Math.max(0, ...out.filter(r => r.affidabile).map(crit)) || Math.max(0, ...out.map(crit));
   for (const r of out) r.barra = max ? Math.min(crit(r) / max, 1) : 0;

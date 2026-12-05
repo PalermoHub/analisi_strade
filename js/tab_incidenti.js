@@ -1,6 +1,7 @@
 // Tab «Incidenti» del pannello destro: incidenti per anno, per classe di pendenza e le vie più pericolose.
 // Gli incidenti non sono disegnati: in mappa si evidenziano solo le vie della classifica.
-import { annate, righeClassi, lettura, classificaVie, COLORI_CLASSE } from './incidenti.js?v=1';
+import { annate, righeClassi, lettura, classificaVie, COLORI_CLASSE } from './incidenti.js?v=2';
+import { contenutoRiga, barraPiena } from './riga_classifica.js?v=1';
 
 import { conIcona } from './icone.js?v=1';
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
@@ -47,9 +48,8 @@ export function creaTabIncidenti(host, { dati, onVia, onMappa }) {
     if (l) s.append(el('p', 'acc-guida', l.testo));
     const ul = el('ul', 'inc-classi');
     for (const r of righeClassi(dati, gruppo)) {
-      const li = el('li', 'inc-classe'), barra = el('span', 'acc-barra'), i = el('i'); i.style.width = `${Math.round(r.barra * 100)}%`; i.style.background = COLORI_CLASSE[r.id]; barra.append(i);
-      const nome = el('span', 'acc-nome', `Pendenza ${r.nome}`);
-      li.append(nome, barra, el('span', 'acc-et', r.etichetta));
+      const li = el('li', 'inc-classe acc-btn');
+      li.append(...contenutoRiga({ nome: `Pendenza ${r.nome}`, grande: r.grande, barra: barraPiena(r.barra, COLORI_CLASSE[r.id]), scala: 'scala relativa al massimo', riga: r.riga }));
       ul.append(li);
     }
     s.append(ul, el('p', 'misura-nota', 'Le strade principali (primarie, secondarie, terziarie) hanno molto più traffico di quelle locali: confrontare le classi dentro lo stesso tipo evita di scambiare il traffico per pendenza. Con pochi km e pochi incidenti (classi ripide) il tasso è incerto. Il numero di incidenti dipende dal traffico, che qui non è noto: il tasso per km non è un rischio per veicolo.'));
@@ -70,7 +70,7 @@ export function creaTabIncidenti(host, { dati, onVia, onMappa }) {
       const serie = el('span', 'inc-serie'); serie.setAttribute('aria-hidden', 'true');
       const max = Math.max(1, ...r.serie.map(x => x.n));
       for (const x of r.serie) { const c = el('i', x.mancante ? 'inc-manca' : ''); c.style.height = x.mancante ? '100%' : `${Math.max(Math.round(x.n / max * 100), 4)}%`; c.title = x.mancante ? `${x.anno}: dato assente` : `${x.anno}: ${x.n}`; serie.append(c); }
-      b.append(nome, serie, el('span', 'acc-et', r.etichetta));
+      b.append(...contenutoRiga({ nome, grande: r.grande, barra: serie, scala: 'incidenti per anno', riga: r.riga }));
       b.addEventListener('click', () => onVia?.(r.id));
       li.append(b); ol.append(li);
     }

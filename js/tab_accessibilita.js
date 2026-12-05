@@ -1,7 +1,7 @@
 // Tab «Accessibilità» del pannello destro: classifica dei territori per l'indice di accessibilità universale.
 // Vista B = quanto è inaccessibile (rete critica); vista C = dove conviene intervenire prima (priorità).
-import { righe } from './accessibilita.js?v=4';
-import { righe as righeRes } from './residenti.js?v=1';
+import { righe } from './accessibilita.js?v=5';
+import { righe as righeRes } from './residenti.js?v=2';
 
 import { conIcona } from './icone.js?v=1';
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
@@ -14,10 +14,11 @@ const LIVELLI = [['circ', 'Circoscrizione'], ['quart', 'Quartiere'], ['upl', 'UP
 const ICO = { B: 'barriera', C: 'bersaglio', R: 'gente', pedoni_bici: 'piedi', pesanti: 'camion', tot: 'gente', o65: 'anziano', u15: 'bambino', circ: 'circ', quart: 'quart', upl: 'upl' };
 
 export function creaTabAccessibilita(host, { dati, residenti, onTerritorio, onVia, nomeVia = id => id }) {
-  let vista = 'B', livello = 'quart', aperta = '', uso = 'pedoni_bici', gr = 'tot';
+  let vista = 'B', livello = 'quart', aperta = '', uso = 'pedoni_bici', gr = 'tot', guidaVista = false;   // guidaVista: dopo il primo clic su un territorio l'istruzione sparisce
 
-  function gruppo(etichetta, voci, corrente, cambia) {
-    const g = el('div', 'acc-gruppo'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', etichetta);
+  // segmentato = scelta principale (la vista) a larghezza piena; altrimenti riga piccola con etichetta «Dettaglio»
+  function gruppo(etichetta, voci, corrente, cambia, segmentato = false) {
+    const g = el('div', segmentato ? 'acc-gruppo acc-segm' : 'acc-gruppo acc-piccolo'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', etichetta);
     for (const [id, nome] of voci) {
       const b = conIcona(el('button', 'acc-opz', nome), ICO[id]); b.type = 'button'; b.setAttribute('aria-pressed', String(id === corrente));
       b.addEventListener('click', () => { cambia(id); aperta = ''; disegna(); });
@@ -32,15 +33,20 @@ export function creaTabAccessibilita(host, { dati, residenti, onTerritorio, onVi
     const elenco = vista === 'R' ? righeRes(residenti, livello, { uso, gruppo: gr }) : righe(dati, livello, vista);
     for (const r of elenco) {
       const li = el('li', r.affidabile ? 'acc-riga' : 'acc-riga acc-debole');
-      const b = el('button', 'acc-btn'); b.type = 'button'; b.dataset.id = r.id; if (vista !== 'B') b.setAttribute('aria-expanded', String(aperta === r.id));
-      const nome = el('span', 'acc-nome'); nome.append(el('span', 'acc-freccia', '▸'), document.createTextNode(r.nome));
+      const b = el('button', 'acc-btn'); b.type = 'button'; b.dataset.id = r.id; b.setAttribute('aria-expanded', String(aperta === r.id));
+      const nome = el('span', 'acc-nome'); nome.append(document.createTextNode(r.nome));
       if (!r.affidabile) nome.append(el('small', 'acc-badge', vista === 'R' ? 'pochi residenti' : 'poco affidabile'));
-      const barra = el('span', 'acc-barra'), riemp = el('i'); riemp.style.width = `${Math.round(r.barra * 100)}%`; barra.append(riemp);
-      b.append(nome, barra, el('span', 'acc-et', r.etichetta));
-      b.addEventListener('click', () => { aperta = aperta === r.id ? '' : r.id; onTerritorio?.(livello, r.id); disegna(r.id); });
+      const barra = el('span', 'acc-barra'), riemp = el('i'); riemp.style.width = `${Math.round((r.pieno ?? r.barra) * 100)}%`; barra.append(riemp);
+      const testa = el('span', 'acc-testa'); testa.append(nome, el('span', 'acc-grande', r.grande));
+      const sotto = el('span', 'acc-sotto'); sotto.append(barra, el('span', 'acc-scala', '← ' + r.scala));
+      const chev = el('span', 'acc-chev'); chev.setAttribute('aria-hidden', 'true');
+      chev.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+      b.append(testa, sotto, el('span', 'acc-et', r.riga), chev);
+      b.addEventListener('click', () => { guidaVista = true; aperta = aperta === r.id ? '' : r.id; onTerritorio?.(livello, r.id); disegna(r.id); });
       li.append(b);
       if (aperta === r.id) {
         const ul = el('ul', 'acc-vie');
+        if (r.dettaglio) li.append(el('p', 'nota-c acc-dett', r.dettaglio));
         for (const id of r.vie) {
           const v = el('button', 'acc-via', nomeVia(id) || `Via senza nome (${id})`); v.type = 'button'; v.addEventListener('click', () => onVia?.(id));
           const x = el('li'); x.append(v); ul.append(x);
@@ -50,9 +56,10 @@ export function creaTabAccessibilita(host, { dati, residenti, onTerritorio, onVi
       lista.append(li);
     }
     host.replaceChildren(
-      gruppo('Vista', VISTE.map(([i, n]) => [i, n]), vista, v => { vista = v; }),
+      gruppo('Vista', VISTE.map(([i, n]) => [i, n]), vista, v => { vista = v; }, true),
       el('p', 'nota-c', VISTE.find(v => v[0] === vista)[2]),
-      el('p', 'acc-guida', 'Tocca un territorio: la mappa si filtra su di lui e sotto compare l’elenco delle sue vie.'),
+      ...(guidaVista ? [] : [el('p', 'acc-guida', 'Tocca un territorio: la mappa si filtra su di lui e sotto compare l’elenco delle sue vie.')]),
+      el('p', 'acc-dettaglio', 'Dettaglio'),
       ...(vista === 'R' ? [gruppo('Uso', USI, uso, u => { uso = u; }), gruppo('Fascia d’età', GRUPPI, gr, g => { gr = g; })] : []),
       gruppo('Livello territoriale', LIVELLI, livello, l => { livello = l; }),
       lista,

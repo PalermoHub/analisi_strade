@@ -2,7 +2,7 @@
 // righe etichetta/valore, bottone «Mappa». Logica di testo pura in `verdetto()` e `testoCivici()` (testate con node --test).
 import { creaGrafico } from './grafico.js';
 import { conIcona } from './icone.js?v=1';
-import { testoAccessibilita, COLORI_LIVELLO } from './accessibilita.js?v=4';
+import { testoAccessibilita, COLORI_LIVELLO } from './accessibilita.js?v=5';
 import { LIVELLI_CICLO, ESITI_NORMA } from './profilo.js';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };

@@ -24,7 +24,8 @@ export function righeClassi(dati, gruppo = 'tutte') {
   return CLASSI.map(([id, nome]) => {
     const r = cl[id] || {};
     return { id, nome, km: r.km ?? 0, n: r.n ?? 0, gravi: r.gravi ?? 0, tasso: r.tasso, barra: max && r.tasso ? r.tasso / max : 0,
-      etichetta: r.tasso == null ? 'nessuna via' : `${num(r.tasso, 2)} incidenti/km l’anno · ${mig(r.n)} incidenti su ${num(r.km)} km` };
+      etichetta: r.tasso == null ? 'nessuna via' : `${num(r.tasso, 2)} incidenti/km l’anno · ${mig(r.n)} incidenti su ${num(r.km)} km`,
+      grande: r.tasso == null ? '—' : num(r.tasso, 2), riga: r.tasso == null ? 'nessuna via' : `incidenti/km l’anno · ${mig(r.n)} incidenti su ${num(r.km)} km` };
   });
 }
 
@@ -53,7 +54,8 @@ export function classificaVie(dati, per = 'km') {
   const manc = new Set(dati.anni_mancanti || []);
   return lista.map((r, i) => ({ ...r, rango: i + 1, barra: val(r) / max,
     serie: r.anni.map((n, k) => ({ anno: dati.anni[k], n, mancante: manc.has(dati.anni[k]) })),
-    etichetta: `${mig(r.n)} incidenti · ${r.gravi} gravi${r.mortali ? ` · ${r.mortali} mortali` : ''} · ${num(r.tasso, 1)} per km l’anno` }));
+    etichetta: `${mig(r.n)} incidenti · ${r.gravi} gravi${r.mortali ? ` · ${r.mortali} mortali` : ''} · ${num(r.tasso, 1)} per km l’anno`,
+    grande: mig(r.n), riga: `incidenti · ${r.gravi} gravi${r.mortali ? ` · ${r.mortali} mortali` : ''} · ${num(r.tasso, 1)} per km l’anno` }));
 }
 
 // Per la scheda della via: incidenti totali e per anno (o null se la via non ne ha).

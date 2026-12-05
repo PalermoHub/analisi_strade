@@ -16,6 +16,11 @@ export function righe(dati, livello, vista) {
     km_critici: r.km_critici, km_critici_prudente: r.km_critici_prudente, fondo_noto: r.fondo_noto, km_oltre: r.km_oltre, quota_critica: r.quota_critica, quota_oltre: r.quota_oltre,
     vie: (vista === 'C' ? r.top_vie : r.vie_oltre) || [],
     barra: max ? Math.min(valore(r) / max, 1) : 0,
+    // presentazione a tre livelli: valore grande · riga secondaria · dettaglio nell'espansione; in B la barra è in scala vera 0–100%
+    grande: vista === 'C' ? num(r.priorita) : `${num(r.quota_oltre * 100, 0)}%`,
+    riga: vista === 'C' ? 'indice di priorità' : `${num(r.km_oltre)} km oltre il 5% · fondo noto ${Math.round(r.fondo_noto * 100)}%`,
+    dettaglio: vista === 'C' ? '' : `Vie scarse o critiche: ${num(r.km_critici)} km (fino a ${num(r.km_critici_prudente ?? r.km_critici)} km nell’ipotesi prudente).`,
+    pieno: vista === 'C' ? null : Math.min(r.quota_oltre, 1), scala: vista === 'C' ? 'scala relativa al massimo' : 'scala 0–100%',
     etichetta: vista === 'C'
       ? `priorità ${num(r.priorita)}`
       : `${num(r.quota_oltre * 100, 0)}% della rete oltre il 5% · ${num(r.km_oltre)} km (vie scarse o critiche: ${num(r.km_critici)} km, fino a ${num(r.km_critici_prudente ?? r.km_critici)} nell’ipotesi prudente) · fondo noto ${Math.round(r.fondo_noto * 100)}%`,

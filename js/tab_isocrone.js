@@ -1,5 +1,6 @@
 // Tab «Isocrone» del pannello destro: quanto la pendenza allontana fermate, scuole e pronto soccorso dalle case, a piedi, in carrozzina, in bici e in e-bike.
-import { righe, sintesi, perMezzo } from './isocrone.js?v=3';
+import { righe, sintesi, perMezzo } from './isocrone.js?v=4';
+import { contenutoRiga, barraPiena } from './riga_classifica.js?v=1';
 import { ICONE } from './icone.js?v=1';
 import { COLORI_CLASSE, COLORE_PERSO, COLORI_SERVIZIO, FORME, clipPath } from './mappa_isocrone.js?v=9';
 
@@ -120,8 +121,7 @@ export function creaTabIsocrone(host, { dati, onTerritorio, onMappa, onLegenda }
       const b = el('button', 'acc-btn'); b.type = 'button'; b.dataset.id = r.id;
       const nome = el('span', 'acc-nome', r.nome);
       if (!r.affidabile) nome.append(el('small', 'acc-badge', 'pochi residenti'));
-      const barra = el('span', 'acc-barra'), riemp = el('i'); riemp.style.width = `${Math.round(r.barra * 100)}%`; barra.append(riemp);
-      b.append(nome, barra, el('span', 'acc-et', r.etichetta));
+      b.append(...contenutoRiga({ nome, grande: r.grande, barra: barraPiena(r.pieno ?? r.barra), scala: r.scala, riga: r.riga }));
       b.addEventListener('click', () => { onTerritorio?.(s.livello, r.id); disegna(r.id); });
       li.append(b); lista.append(li);
     }

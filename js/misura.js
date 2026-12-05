@@ -35,8 +35,10 @@ export function creaMisura(base = '', { onApri, onTab } = {}) {
     }
   }
 
+  // porta il tab attivo in vista dentro la barra (scorre solo la barra, non la pagina)
+  const centra = t => { const l = t.parentElement; if (l && l.scrollWidth > l.clientWidth) l.scrollTo({ left: t.offsetLeft - (l.clientWidth - t.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
   function tab(id) {
-    for (const t of tabs) { const sel = t.id === `tab-${id}`; t.setAttribute('aria-selected', String(sel)); t.tabIndex = sel ? 0 : -1; if (sel) t.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); document.getElementById(t.getAttribute('aria-controls')).hidden = !sel; }
+    for (const t of tabs) { const sel = t.id === `tab-${id}`; t.setAttribute('aria-selected', String(sel)); t.tabIndex = sel ? 0 : -1; if (sel) centra(t); document.getElementById(t.getAttribute('aria-controls')).hidden = !sel; }
     if (id === 'misura') carica();
     onTab?.(id);
   }
@@ -56,11 +58,12 @@ export function creaMisura(base = '', { onApri, onTab } = {}) {
     const [prec, succ] = frecce; if (!lista || !prec) return;
     prec.hidden = lista.scrollLeft < 2;
     succ.hidden = lista.scrollLeft + lista.clientWidth >= lista.scrollWidth - 2;
+    lista.classList.toggle('sfuma-sx', !prec.hidden); lista.classList.toggle('sfuma-dx', !succ.hidden);   // sfumatura ai bordi dove c'è altro da scorrere
   };
   for (const f of frecce) f.addEventListener('click', () => lista.scrollBy({ left: Number(f.dataset.dir) * lista.clientWidth * 0.7 }));
   lista?.addEventListener('scroll', aggFrecce, { passive: true });
   new ResizeObserver(aggFrecce).observe(lista);
-  aggFrecce();
+  aggFrecce(); addEventListener('load', () => { aggFrecce(); const a = tabs.find(t => t.getAttribute('aria-selected') === 'true'); if (a) centra(a); });
   for (const b of document.querySelectorAll('.testata [data-apri-misura]')) b.addEventListener('click', apri);
   return { apri, tab };
 }
