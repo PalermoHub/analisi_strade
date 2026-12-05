@@ -566,7 +566,7 @@ body{grid-template-rows:minmax(0,1fr)}
 .rag-tacche .ini{transform:none;margin-left:-8px;padding-left:8px}.rag-tacche .ini::before{left:8px}
 .rag-tacche .fin{transform:translateX(-100%);margin-left:8px;padding-right:8px}.rag-tacche .fin::before{left:auto;right:8px}
 .rag-et-slider svg{flex:none;color:var(--acc)}
-#perc-limite{width:100%;accent-color:var(--acc)}
+
 .perc-ris{margin-top:.5rem}
 .perc-grafico{margin-top:.5rem}
 .perc-no{margin-top:.5rem;display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}

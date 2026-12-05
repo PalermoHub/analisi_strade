@@ -77,6 +77,18 @@ export function creaTabPercorso(host, { base = '', onMappa, onSonda, onAttesa, o
     const sl = el('input'); sl.type = 'range'; sl.min = LIMITE_DA; sl.max = LIMITE_A; sl.step = 1; sl.value = s.limite; sl.id = 'perc-limite';
     const val = el('b', '', `${s.limite}%`), lab = el('label', 'perc-lim', 'Pendenza massima ');
     lab.htmlFor = 'perc-limite'; lab.append(val);
+    // Stesso aspetto dei cursori di «Dove arrivo»: traccia a gradiente, manopola con alone, tooltip e tacche.
+    const box = el('div', 'rag-cur'), tip = el('output', 'rag-tip'); tip.setAttribute('aria-hidden', 'true'); tip.textContent = `${s.limite}%`; box.append(sl, tip);
+    const p = (s.limite - LIMITE_DA) / (LIMITE_A - LIMITE_DA);
+    box.style.setProperty('--p', `calc(${p * 100}% + ${(0.5 - p).toFixed(3)} * var(--th))`);
+    sl.setAttribute('aria-valuetext', `${s.limite} per cento`);
+    sl.addEventListener('pointerdown', () => { box.classList.add('att'); const f = () => { box.classList.remove('att'); removeEventListener('pointerup', f); removeEventListener('pointercancel', f); }; addEventListener('pointerup', f); addEventListener('pointercancel', f); });
+    const ta = el('div', 'rag-tacche'); ta.setAttribute('aria-hidden', 'true');
+    for (const v of [3, 5, 8, 10, 12]) {
+      const q = (v - LIMITE_DA) / (LIMITE_A - LIMITE_DA), i = el('span', q < 0.04 ? 'ini' : q > 0.96 ? 'fin' : '', `${v}%`);
+      i.style.left = `calc(${q * 100}% + ${(0.5 - q).toFixed(3)} * var(--th))`; i.dataset.v = v; if (v === s.limite) i.classList.add('on');
+      ta.append(i);
+    }
     sl.addEventListener('input', () => { s.limite = +sl.value; disegna(true); });
     sl.addEventListener('change', () => sl.focus());
     const gr = el('div', 'perc-grafico'), azioni = el('div', 'acc-gruppo');
@@ -89,7 +101,7 @@ export function creaTabPercorso(host, { base = '', onMappa, onSonda, onAttesa, o
 
     host.replaceChildren(
       el('p', 'nota-c', 'Percorso più rapido in carrozzina o con il passeggino tra due punti, che evita le scale e i tratti più ripidi del limite scelto. Tocca la mappa per la partenza e poi per l’arrivo.'),
-      pt, ...(s.avviso ? [el('p', 'acc-guida', s.avviso)] : []), lab, sl, azioni,
+      pt, ...(s.avviso ? [el('p', 'acc-guida', s.avviso)] : []), lab, box, ta, azioni,
       ...(s.a && s.b ? (r ? [...risultato(r, libero), gr] : [nessuno()]) : [el('p', 'misura-nota', s.a || s.b ? 'Scegli l’altro punto.' : 'Scegli la partenza.')]),
       el('p', 'misura-nota', 'Conta solo la pendenza (quote del DTM 5 m, pendenza locale su 20 m, tempo con il modello «In carrozzina» del tab Isocrone) e le scale di OpenStreetMap. Non conosce fondo, larghezza, marciapiedi, scivoli, cordoli o semafori. I punti si agganciano all’incrocio più vicino della rete, fino a 300 m. Verifica sempre sul posto.'));
     if (r && linea) {
