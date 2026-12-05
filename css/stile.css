@@ -823,8 +823,13 @@ body{grid-template-rows:minmax(0,1fr)}
 .acc-segm .acc-opz[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #1b223030,inset 0 -3px 0 var(--warm);font-weight:600}
 .acc-dettaglio{margin:.75rem .5rem 0;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
 .acc-piccolo{margin:.25rem 0;gap:.25rem}
-.acc-gruppo.acc-piccolo .acc-opz{font-size:.75rem;padding:.1875rem .5rem;background:none;border-color:var(--line)}
-.acc-gruppo.acc-piccolo .acc-opz[aria-pressed=true]{background:#f0a03033;border-color:var(--warm);box-shadow:inset 0 0 0 1px var(--warm)}
+.acc-gruppo:not(.acc-segm) .acc-opz{font-size:.75rem;padding:.1875rem .5rem;background:none;border-color:var(--line)}
+.acc-gruppo:not(.acc-segm) .acc-opz:not(.rag-scala)[aria-pressed=true]{background:#f0a03033;border-color:var(--warm);box-shadow:inset 0 0 0 1px var(--warm);font-weight:600}
+.acc-gruppo .acc-opz.rag-scala,.acc-gruppo .acc-opz.rag-scala[aria-pressed=true]{background:var(--grad);padding:0;font-size:inherit;box-shadow:none}
+.acc-gruppo .acc-opz.rag-scala[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+/* stesso segno di «attivo» nelle scelte del tab A piedi */
+.isoc-opz{background:none;border-color:var(--line)}
+.isoc-opz[aria-checked=true]{background:#f0a03033;border-color:var(--warm);box-shadow:inset 0 0 0 1px var(--warm);font-weight:600}
 .acc-guida{font-size:.8125rem;font-weight:400;background:none;border-left:3px solid var(--warm);border-radius:0;padding:.125rem .625rem;margin:.5rem 0;color:var(--mute)}
 .acc-btn{grid-template-columns:1fr auto;column-gap:.5rem;align-items:center}
 .acc-nome{grid-column:1}.acc-barra,.acc-et{grid-column:1}
