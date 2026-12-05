@@ -720,7 +720,8 @@ function creaBarraMappa(mappa, home, info) {
   ], 'bm-str');
   b.tabella.hidden = true;
   if (matchMedia('(max-width:640px)').matches) { $('rag-tabella').classList.add('chiusa'); b.tabella.setAttribute('aria-pressed', 'false'); }   // telefono: il foglio parte chiuso
-  el.append(testa, esp, nav, livelli, strumenti);
+  testa.append(esp);
+  el.append(testa, nav, livelli, strumenti);
   const mostraBussola = () => nav.classList.toggle('ruotata', Math.abs(mappa.getBearing()) > 1 || mappa.getPitch() > 1);
   mappa.on('rotate', mostraBussola); mappa.on('pitch', mostraBussola); mostraBussola();
   const ago = b.bussola.querySelector('.ago');

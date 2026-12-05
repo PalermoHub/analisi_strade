@@ -740,3 +740,17 @@ body{grid-template-rows:minmax(0,1fr)}
 .maplibregl-ctrl.barra-mappa button[aria-pressed=true]:not(:disabled):hover,
 .maplibregl-ctrl.barra-mappa .bm-madre[aria-expanded=true]:not(:disabled):hover{background-color:#f0a030d9}
 .maplibregl-ctrl.barra-mappa .bm-lato:not(:disabled):hover{background-color:var(--sel)}
+
+/* v97: niente più linguetta sporgente: il comando apri/chiudi sta DENTRO la testata della barra.
+   Barra aperta: chevron a destra del titolo. Barra chiusa: il logo è il pulsante e, al passaggio, diventa chevron. */
+.barra-mappa .bm-testa{position:relative}
+.barra-mappa .bm-testa .bm-lato{position:static;flex:none;margin-left:auto;width:2rem;height:2rem;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;transform:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:center}
+.barra-mappa .bm-testa .bm-lato svg{width:1rem;height:1rem;color:var(--mute);transition:color .15s,transform .2s,opacity .15s}
+.barra-mappa .bm-testa .bm-lato:hover{background:#f0a03038}
+.barra-mappa .bm-testa .bm-lato:hover svg{color:var(--ink)}
+.barra-mappa:not(.esteso) .bm-testa .bm-lato{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:1.125rem}
+.barra-mappa:not(.esteso) .bm-testa .bm-lato svg{opacity:0}
+.barra-mappa:not(.esteso) .bm-testa .bm-lato:hover svg,.barra-mappa:not(.esteso) .bm-testa .bm-lato:focus-visible svg{opacity:1}
+.barra-mappa:not(.esteso) .bm-testa:has(.bm-lato:hover) .bm-logo,.barra-mappa:not(.esteso) .bm-testa:has(.bm-lato:focus-visible) .bm-logo{opacity:0}
+.bm-logo{transition:opacity .15s}
+@media (max-height:700px){.barra-mappa.esteso .bm-testa .bm-lato{position:static;width:2rem;height:2rem}}
