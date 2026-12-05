@@ -6,6 +6,11 @@ import { leggiCivici } from './civici.js';
 import { geoRaggio, SCALE_RAGGIO, SCALA_PREDEFINITA } from './mappa_raggio.js';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
+const ICONE = {
+  lento: '<circle cx="10" cy="4.5" r="1.7"/><path d="M10 8v7M10 15l-2 5M10 15l2 5M10 10.5l4 1.5M14 12v8"/>',
+  medio: '<circle cx="12" cy="4.5" r="1.7"/><path d="M12 8v6M12 10l-3 3M12 10l3 3M12 14l-3 6M12 14l3 6"/>',
+  svelto: '<circle cx="14.5" cy="4.5" r="1.7"/><path d="M13.5 8l-2.5 6M12.500 10l4-1.500M12 10.500l-4 .5M11 14l4.500 2.500-2 3.500M11 14l-3.500 4-3-1"/>',
+};
 const num = (x, d = 1) => x.toFixed(d).replace('.', ',');
 // Omino stile Pegman di Google Earth, i piedi in basso al centro.
 export const OMINO = '<svg viewBox="0 0 26 40" width="26" height="40" aria-hidden="true" focusable="false"><g fill="#f4a21c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><circle cx="13" cy="6.5" r="5"/><path d="M13 13c-3 0-5.6 1.3-6.6 3.6L4.6 22.4a1.7 1.7 0 0 0 3.2 1l1.5-4.4.4 5.4-1.9 11.8a1.9 1.9 0 0 0 3.7.5L13 28.2l2.5 8.5a1.9 1.9 0 0 0 3.7-.5l-1.9-11.8.4-5.4 1.5 4.4a1.7 1.7 0 0 0 3.2-1l-1.8-5.8C18.600 14.300 16 13 13 13z"/></g></svg>';
@@ -178,16 +183,28 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
       bt[id] = b; chip.append(b);
     }
     const riga = el('p', 'rag-riga'), nota = el('p', 'misura-nota');
-    const slider = (id, testo, icona, [mn, mx], step, get, set) => {
+    const slider = (id, testo, icona, [mn, mx], step, get, set, tacche = []) => {
       const lab = el('label', 'perc-lim'), nome = el('span', 'rag-et-slider'), val = el('b'); lab.htmlFor = id;
       nome.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icona}</svg>`);
       nome.append(testo); lab.append(nome, val);
       const sl = el('input'); sl.type = 'range'; sl.id = id; sl.min = mn; sl.max = mx; sl.step = step;
+      const box = el('div', 'rag-cur'), tip = el('output', 'rag-tip'); tip.setAttribute('aria-hidden', 'true'); box.append(sl, tip);
+      sl.addEventListener('pointerdown', () => { box.classList.add('att'); const f = () => { box.classList.remove('att'); removeEventListener('pointerup', f); removeEventListener('pointercancel', f); }; addEventListener('pointerup', f); addEventListener('pointercancel', f); });
       sl.addEventListener('input', () => { set(+sl.value); calcola(false); aggiorna(); });
-      return { lab, sl, val, get };
+      const ta = el('div', 'rag-tacche'); ta.setAttribute('aria-hidden', 'true');
+      for (const [v, t, solo] of tacche) {
+        const p = (v - mn) / (mx - mn), i = el('span'); i.style.left = `calc(${p * 100}% + ${(0.5 - p).toFixed(3)} * var(--th))`; i.textContent = t;
+        if (p < 0.04) i.className = 'ini'; else if (p > 0.96) i.className = 'fin';
+        i.dataset.v = v; if (solo) { i.dataset.t = t; i.textContent = ''; i.classList.add('solo'); }
+        ta.append(i);
+      }
+      return { lab, nome, sl, box, tip, mn, mx, ta, val, get };
     };
-    const sb = slider('rag-budget', 'Durata massima del percorso', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>', BUDGET, 1, () => s.budget, v => { s.budget = v; });
-    const sv = slider('rag-vel', 'Velocità a piedi', '<path d="M4.5 17.5a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.2"/>', VEL, 0.1, () => s.v, v => { s.v = Math.round(v * 10) / 10; s.profilo = 'custom'; });
+    const sb = slider('rag-budget', 'Durata massima del percorso', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>', BUDGET, 1, () => s.budget, v => { s.budget = v; }, [[1, '1'], [5, '5'], [10, '10'], [15, '15'], [20, '20'], [30, '30']]);
+    const sv = slider('rag-vel', 'Velocità a piedi', '<path d="M4.5 17.5a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.2"/>', VEL, 0.1, () => s.v, v => { s.v = Math.round(v * 10) / 10; s.profilo = 'custom'; }, [[0.8, '0,8'], [0.9, 'Anziano'], [1.1, 'Bambino · Incinta', 1], [1.2, 'Carrozzina', 1], [1.4, 'Medio'], [1.8, 'Svelto']]);
+    const ctx = el('p', 'rag-ctx'), ctxT = el('span'), rst = el('button', 'rag-reset'); rst.type = 'button'; rst.textContent = '↺'; rst.title = rst.ariaLabel = 'Ripristina i valori predefiniti';
+    ctx.append(ctxT, rst);
+    rst.addEventListener('click', () => { Object.assign(s, { profilo: 'medio', budget: 15, v: PROFILI.medio.v, scale: true, salite: true, semafori: true }); calcola(false); aggiorna(); });
     const casella = (testo, chiave, attiva = () => true) => {
       const lab = el('label', 'interr rag-spunta'), c = el('input'); c.type = 'checkbox'; c.setAttribute('role', 'switch');
       c.addEventListener('change', () => { s[chiave] = c.checked; if (chiave === 'scale') s.profilo = 'custom'; calcola(false); aggiorna(); });
@@ -209,9 +226,9 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
     host.replaceChildren(
       omino,
       el('p', 'nota-c', 'Le strade colorate sono quelle che raggiungi a piedi nel tempo scelto, dal più vicino (chiaro) al più lontano (scuro). In alternativa all’omino, tocca un punto della mappa.'),
-      chip, sb.lab, sb.sl, sv.lab, sv.sl, ...cs.map(c => c.lab), riga, avviso, el('p', 'perc-lim', 'Scala colore'), scale, leg, stato, nota,
+      chip, sb.lab, sb.box, sb.ta, sv.lab, sv.box, sv.ta, ctx, ...cs.map(c => c.lab), riga, avviso, el('p', 'perc-lim', 'Scala colore'), scale, leg, stato, nota,
       el('p', 'misura-nota', 'Modello di Tobler sulle pendenze del DTM 5 m, scale e semafori da OpenStreetMap. Le velocità dei profili sono preset editoriali nell’intervallo 0,8–1,8 m/s (Giannoulaki e Christoforou, 2024), non misure. *Carrozzina: solo strade senza scale; cordoli, fondo e larghezza non sono modellati. Non conosce marciapiedi, attraversamenti o lavori in corso. Verifica sempre sul posto.'));
-    ui = { bs, barra, bt, sb, sv, cs, e0, e1, e2, avviso, stato, riga, nota, leg };
+    ui = { ctxT, rst, bs, barra, bt, sb, sv, cs, e0, e1, e2, avviso, stato, riga, nota, leg };
   }
 
   const nomeVia = v => v.nome || v.info?.nome || (v.info?.categoria === 'sentiero' ? 'Sentiero senza nome' : 'Strada senza nome');
@@ -281,7 +298,23 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
     ui.barra.style.background = `linear-gradient(90deg, ${col.join(',')})`; onColori?.(col);
     for (const [id, b] of Object.entries(ui.bs)) b.setAttribute('aria-pressed', String(s.scala === id));
     for (const [id, b] of Object.entries(ui.bt)) b.setAttribute('aria-pressed', String(s.profilo === id));
-    for (const x of [ui.sb, ui.sv]) { x.sl.value = x.get(); x.val.textContent = x === ui.sb ? `${s.budget} min` : `${num(s.v)} m/s (${num(s.v * 3.6)} km/h)`; }
+    for (const x of [ui.sb, ui.sv]) {
+      x.sl.value = x.get(); x.val.textContent = x === ui.sb ? `${s.budget} min` : `${num(s.v)} m/s (${num(s.v * 3.6)} km/h)`;
+      const p = (x.get() - x.mn) / (x.mx - x.mn);
+      x.box.style.setProperty('--p', `calc(${p * 100}% + ${(0.5 - p).toFixed(3)} * var(--th))`);
+      x.sl.setAttribute('aria-valuetext', x === ui.sb ? `${s.budget} ${s.budget === 1 ? 'minuto' : 'minuti'}` : `${num(s.v)} metri al secondo, ${num(s.v * 3.6)} chilometri orari`);
+      x.tip.textContent = x === ui.sb ? `${s.budget} min` : `${num(s.v)} m/s`;
+    }
+    const m = s.budget * 60 * s.v;
+    ui.ctxT.textContent = `≈ ${m >= 1000 ? `${num(m / 1000, 2)} km` : `${Math.round(m / 10) * 10} m`} in ${s.budget} min su terreno piano`;
+    ui.rst.disabled = s.profilo === 'medio' && s.budget === 15 && s.v === PROFILI.medio.v && s.scale && s.salite && s.semafori;
+    ui.sv.nome.firstChild.innerHTML = s.v < 0.95 ? ICONE.lento : s.v < 1.6 ? ICONE.medio : ICONE.svelto;
+    const tk = [...ui.sv.ta.children], sel = tk.find(i => i.classList.contains('solo') && Math.abs(+i.dataset.v - s.v) < 0.05);
+    for (const i of tk) {
+      const on = Math.abs(+i.dataset.v - s.v) < 0.05;
+      i.classList.toggle('on', on);
+      i.classList.toggle('off', !!sel && i !== sel && !i.classList.contains('solo') && Math.abs(+i.dataset.v - +sel.dataset.v) < 0.25);
+    }
     for (const x of ui.cs) {
       x.c.checked = !!s[x.chiave];
       if (x.chiave === 'semafori') { x.c.disabled = !semafori; ui.nota.textContent = semafori ? '' : 'Semafori non disponibili nei dati: il tempo non include le attese.'; }
