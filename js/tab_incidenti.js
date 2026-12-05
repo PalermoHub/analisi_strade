@@ -83,5 +83,9 @@ export function creaTabIncidenti(host, { dati, onVia, onMappa }) {
       el('p', 'misura-nota', `Incidenti rilevati dalla Polizia Municipale 2015+, agganciati alla via più vicina (${Math.round(dati.totale.agganciati / dati.totale.incidenti * 100)}% agganciato). In mappa non compare nessun incidente: sono evidenziate solo le vie della classifica.`));
   }
 
-  return { mostra() { disegna(); }, nascondi() { onMappa?.(null); } };
+  return {
+    mostra() { disegna(); }, nascondi() { onMappa?.(null); },
+    stato() { return { gruppo, ordine }; },                                      // per il link di condivisione
+    imposta(o) { gruppo = o.gruppo ?? gruppo; ordine = o.ordine ?? ordine; disegna(); },
+  };
 }

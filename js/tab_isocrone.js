@@ -1,6 +1,6 @@
 // Tab «Isocrone» del pannello destro: quanto la pendenza allontana fermate, scuole e pronto soccorso dalle case, a piedi, in carrozzina, in bici e in e-bike.
 import { righe, sintesi, perMezzo } from './isocrone.js?v=3';
-import { COLORI_CLASSE, COLORE_PERSO, COLORI_SERVIZIO, FORME, clipPath } from './mappa_isocrone.js?v=8';
+import { COLORI_CLASSE, COLORE_PERSO, COLORI_SERVIZIO, FORME, clipPath } from './mappa_isocrone.js?v=9';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
 const CATEGORIE = [['fermata', 'Fermate'], ['scuola', 'Scuole'], ['ps', 'Pronto soccorso'], ['uffici', 'Uffici comunali'], ['monumenti', 'Monumenti']];
@@ -104,5 +104,9 @@ export function creaTabIsocrone(host, { dati, onTerritorio, onMappa, onLegenda }
     if (focusId) host.querySelector(`.acc-btn[data-id="${CSS.escape(focusId)}"]`)?.focus();
   }
 
-  return { mostra() { disegna(); }, nascondi() { onLegenda?.(null); } };
+  return {
+    mostra() { disegna(); }, nascondi() { onLegenda?.(null); },
+    stato() { return { ...s }; },                       // per il link di condivisione
+    imposta(o) { Object.assign(s, o); disegna(); },     // o è già validato da condividi.js
+  };
 }

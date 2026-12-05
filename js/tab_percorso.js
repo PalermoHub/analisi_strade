@@ -102,5 +102,15 @@ export function creaTabPercorso(host, { base = '', onMappa, onSonda, onAttesa, o
     async mostra() { disegna(); try { await carica(); } catch { caricamento = null; host.replaceChildren(el('p', 'misura-nota', 'Rete non disponibile.')); return; } disegna(); },
     nascondi() { onAttesa?.(false); onSonda?.(null); },
     clic,
+    // stato per il link di condivisione
+    stato() { return s.a || s.b ? { ...(s.a && { a: [+s.a.lon.toFixed(5), +s.a.lat.toFixed(5)] }), ...(s.b && { b: [+s.b.lon.toFixed(5), +s.b.lat.toFixed(5)] }), l: s.limite } : null; },
+    // riapplica uno stato ricevuto (a rete caricata): aggancia i punti all'incrocio più vicino
+    async imposta(o) {
+      try { await carica(); } catch { return; }
+      const nodo = c => { const v = c && nodoVicino(grafo, c[0], c[1]); return v ? { nodo: v.nodo, lon: grafo.nodi[2 * v.nodo], lat: grafo.nodi[2 * v.nodo + 1] } : null; };
+      s.a = nodo(o.a); s.b = nodo(o.b); if (o.l) s.limite = o.l;
+      s.attesa = !s.a ? 'partenza' : !s.b ? 'arrivo' : null;
+      disegna(false);
+    },
   };
 }

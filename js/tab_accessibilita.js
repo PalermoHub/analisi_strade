@@ -58,5 +58,9 @@ export function creaTabAccessibilita(host, { dati, residenti, onTerritorio, onVi
     if (focusId) host.querySelector(`.acc-btn[data-id="${CSS.escape(focusId)}"]`)?.focus();
   }
 
-  return { mostra() { disegna(); } };
+  return {
+    mostra() { disegna(); },
+    stato() { return { vista, livello, uso, gruppo: gr }; },                                              // per il link di condivisione
+    imposta(o) { vista = o.vista ?? vista; livello = o.livello ?? livello; uso = o.uso ?? uso; gr = o.gruppo ?? gr; aperta = ''; disegna(); },
+  };
 }

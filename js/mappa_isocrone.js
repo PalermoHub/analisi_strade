@@ -61,8 +61,10 @@ export function stile(vista, k) {
 export function creaMappaIsocrone(map, { base = '', prima, davanti } = {}) {
   let dati = null, chiaveCorrente = null, attivo = false;
 
-  async function carica() {
-    if (dati) return dati;
+  // una sola lettura anche se mostra() parte due volte di seguito (tab aperta da un link condiviso)
+  let lettura = null;
+  const carica = () => (lettura ||= leggi());
+  async function leggi() {
     const [rete, srv] = await Promise.all(['data/isocrone_rete.json', 'data/isocrone_servizi.json'].map(u => fetch(base + u).then(r => r.json())));
     dati = { rete, srv };
     map.addSource('iso-rete', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

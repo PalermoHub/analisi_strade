@@ -578,3 +578,10 @@ body{grid-template-rows:minmax(0,1fr)}
 .rag-legenda{margin:.75rem .5rem .25rem}
 .rag-barra{height:.5rem;border-radius:var(--r-s)}
 .rag-et{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mute);margin-top:.125rem}
+
+/* Condividi: avviso «Link copiato» e finestra con il link da copiare a mano */
+#avviso-link{position:fixed;left:50%;bottom:1.2rem;transform:translate(-50%,8px);background:#1b2230;color:#fff;padding:.5rem .9rem;border-radius:var(--r-s,8px);font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50}
+#avviso-link.on{opacity:1;transform:translate(-50%,0)}
+.dlg-link{border:1px solid var(--line);border-radius:12px;padding:1rem;width:min(92vw,28rem);box-shadow:0 12px 40px #1b223040}
+.dlg-link::backdrop{background:#1b223055}
+.dlg-link p{margin:0 0 .5rem}.dlg-link input{width:100%;padding:.5rem;border:1px solid var(--line);border-radius:8px;font:inherit;margin-bottom:.5rem}

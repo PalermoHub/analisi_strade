@@ -25,9 +25,9 @@ const CHIAVE_SCALA = 'analisi-strade-raggio-scala-2';
 function leggiScala() { try { const k = localStorage.getItem(CHIAVE_SCALA); return SCALE_RAGGIO[k] ? k : SCALA_PREDEFINITA; } catch { return SCALA_PREDEFINITA; } }
 const conLink = q => location.pathname + q + location.hash;
 
-export function creaTabRaggio(host, { base = '', onMappa, onAttesa, onAdatta, onRilascia, onColori } = {}) {
+export function creaTabRaggio(host, { base = '', onMappa, onAttesa, onAdatta, onRilascia, onColori, iniziale } = {}) {
   const s = { profilo: 'medio', budget: 15, v: 1.4, scale: true, salite: true, semafori: true, origine: null, avviso: '', scala: leggiScala() };
-  let grafo = null, semafori = null, caricamento = null, ris = null, ui = null, daHash = leggiLink(location.search);
+  let grafo = null, semafori = null, caricamento = null, ris = null, ui = null, daHash = iniziale || leggiLink(location.search);
 
   async function carica() {
     if (grafo) return grafo;
@@ -173,6 +173,8 @@ export function creaTabRaggio(host, { base = '', onMappa, onAttesa, onAdatta, on
       calcola(true); aggiorna();
     },
     nascondi() { onAttesa?.(false); if (new URLSearchParams(location.search).has('raggio')) history.replaceState(null, '', conLink('')); },
+    // stato per il link di condivisione (null se non c'è un punto di partenza)
+    stato() { return s.origine ? { c: [+s.origine.lon.toFixed(5), +s.origine.lat.toFixed(5)], t: s.budget, v: s.v, s: s.scale ? 1 : 0, p: s.profilo } : null; },
     clic, sposta,
   };
 }

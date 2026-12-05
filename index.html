@@ -33,7 +33,7 @@
 
 
 <link rel="stylesheet" href="css/maplibre-gl.css">
-<link rel="stylesheet" href="css/stile.css?v=67">
+<link rel="stylesheet" href="css/stile.css?v=68">
 
 <!-- Google Analytics: caricato dopo il primo rendering, per non rallentare l'avvio -->
 <script>
@@ -206,7 +206,7 @@
           <li><strong>Livelli</strong>: vista satellitare. <strong>Monte</strong>: mostra o nasconde il rilievo colorato, per vedere solo la carta di base. <strong>Esagono</strong>: aree pedonali e piazze (in giallo ocra); un clic su una piazza mostra superficie e, se c’è, l’istituzione dall’elenco comunale.</li>
           <li><strong>+ e −</strong>: ingrandisce e riduce. Funzionano anche la rotella del mouse e il pizzico con due dita.</li>
           <li><strong>Mirino</strong>: ti porta alla tua posizione (il browser chiede il permesso).</li>
-          <li><strong>Condividi</strong>: copia il link alla vista che stai guardando, da mandare a qualcuno.</li>
+          <li><strong>Condividi</strong>: copia il link alla vista che stai guardando (mappa, filtri, via, tratto, 3D, tab aperto e relative scelte): chi lo apre vede la stessa cosa.</li>
           <li><strong>i</strong>: apre questa finestra.</li>
           <li><strong>Angoli</strong>: schermo intero.</li>
         </ul>
@@ -315,7 +315,7 @@
           <li>un tratto è colorato se si arriva al suo estremo entro il tempo scelto.</li>
         </ul>
         <figure><img src="img/guida/17-dove-arrivo-carrozzina.jpg" alt="Tab Dove arrivo con il profilo Carrozzina, scale escluse: la zona raggiunta è più piccola e frastagliata rispetto al profilo Medio, dallo stesso punto di partenza" loading="lazy" width="1440" height="900"><figcaption>Lo stesso punto con il profilo «Carrozzina»: senza scale e con velocità minore l’area raggiunta si riduce e cambia forma: 77,8 km di strade invece di 103,2.</figcaption></figure>
-        <p><strong>Condividere.</strong> L’indirizzo della pagina conserva punto, tempo, velocità, scale e profilo: copialo (o usa il pulsante di condivisione) e chi lo apre vede lo stesso risultato.</p>
+        <p><strong>Condividere.</strong> Il pulsante di condivisione nella barra della mappa copia un link che conserva punto, tempo, velocità, scale e profilo: chi lo apre vede lo stesso risultato.</p>
         <p class="guida-nota">Attenzione: le velocità dei profili sono preset editoriali tra 0,8 e 1,8 m/s, non misure su persone. Non sono noti marciapiedi, attraversamenti, cordoli, fondo e traffico: è uno strumento di screening, non un percorso verificato. Per un tragitto preciso in carrozzina usa il tab «Percorso».</p>
 
         <h3>14. Il tab «Incidenti»</h3>
@@ -385,7 +385,7 @@
   <button type="button" data-az="incidenti" data-tab="tab-incidenti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19zM12 10v4.5M12 17.2v.3"/></svg>Incidenti</button>
 </nav>
 <script src="js/vendor/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=105"></script>
+<script type="module" src="js/app.js?v=107"></script>
 <script type="module" src="js/schede_app.js?v=6"></script>
 <script type="module" src="js/tooltip.js?v=1"></script>
 </body>

@@ -12,7 +12,7 @@ import { creaTabAccessibilita } from './tab_accessibilita.js?v=5';
 import { creaTabIncidenti } from './tab_incidenti.js?v=1';
 import { incidentiVia } from './incidenti.js?v=1';
 import { creaTabIsocrone } from './tab_isocrone.js?v=10';
-import { creaMappaIsocrone } from './mappa_isocrone.js?v=8';
+import { creaMappaIsocrone } from './mappa_isocrone.js?v=9';
 import { creaTabPercorso } from './tab_percorso.js?v=1';
 import { creaMappaPercorso } from './mappa_percorso.js?v=2';
 import { creaTabRaggio } from './tab_raggio.js?v=11';
@@ -20,6 +20,7 @@ import { creaMappaRaggio } from './mappa_raggio.js?v=9';
 import { creaScheda } from './scheda.js?v=13';
 import { creaPannello } from './pannello.js';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
+import { linkCondivisione, statoDaIndirizzo, vista as vistaDa, TAB } from './condividi.js?v=1';
 
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 0) => n.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -351,7 +352,9 @@ function applicaFiltri() {
   ultimoTerritorio = liv ? `${liv}/${id}` : '';
 }
 
+let iniziale = null, saltaAdatta = false;   // iniziale: vista ricevuta da un link di condivisione (?v=)
 async function avvio() {
+  iniziale = statoDaIndirizzo(location.search);
   const [elenco, rete, territori, geo] = await Promise.all(['data/vie.json', 'data/rete.geojson', 'data/territori.json', 'data/territori.geojson'].map(u => fetch(u).then(r => r.json())));
   territoriGeo = geo; territoriDati = territori;
   accDati = await fetch('data/accessibilita.json').then(r => r.json()).catch(() => null);   // senza questo file la tab dice «non disponibili»
@@ -380,11 +383,11 @@ async function avvio() {
   // Le vie più pericolose si evidenziano in mappa solo mentre la tab «Incidenti» è aperta; gli incidenti non sono mai disegnati.
   tabInc = creaTabIncidenti($('tp-incidenti'), { dati: incDati, onVia: id => { vaiA(id); },
     onMappa: ids => { if (map?.getLayer('pericolose')) { map.setFilter('pericolose', ['in', ['get', 'id'], ['literal', ids || []]]); map.setLayoutProperty('pericolose', 'visibility', ids ? 'visible' : 'none'); } else daEvidenziare = ids; } });
-  tabPerc = creaTabPercorso($('tp-percorso'), { onMappa: o => mappaPerc?.imposta(o), onSonda: p => mappaPerc?.sonda(p), onAttesa: b => mappaPerc?.inAttesa(b), onAdatta: l => mappaPerc?.adatta(l, () => ({ ...margini(), left: innerWidth > 640 ? 340 : 70 })) });   // a sinistra c'è la legenda: il percorso non ci finisce sotto
-  tabRag = creaTabRaggio($('tp-raggio'), { onColori: c => mappaRag?.colori(c), onRilascia: (x, y) => { const r = map.getCanvas().getBoundingClientRect(), t = document.elementFromPoint(x, y); if (t === map.getCanvas() || t?.closest('.maplibregl-marker')) tabRag.clic(map.unproject([x - r.left, y - r.top])); }, onMappa: o => mappaRag?.imposta(o), onAttesa: b => mappaRag?.inAttesa(b), onAdatta: fc => { const b = new maplibregl.LngLatBounds(); fc.features.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c))); map.fitBounds(b, { padding: { ...margini(), left: innerWidth > 640 ? 340 : 70 }, maxZoom: 17 }); } });
+  tabPerc = creaTabPercorso($('tp-percorso'), { onMappa: o => mappaPerc?.imposta(o), onSonda: p => mappaPerc?.sonda(p), onAttesa: b => mappaPerc?.inAttesa(b), onAdatta: l => saltaAdatta ? (saltaAdatta = false) : mappaPerc?.adatta(l, () => ({ ...margini(), left: innerWidth > 640 ? 340 : 70 })) });   // a sinistra c'è la legenda: il percorso non ci finisce sotto
+  tabRag = creaTabRaggio($('tp-raggio'), { iniziale: iniziale?.rag && { lon: iniziale.rag.c?.[0], lat: iniziale.rag.c?.[1], budget: iniziale.rag.t ?? 15, v: iniziale.rag.v ?? 1.4, scale: iniziale.rag.s !== 0, profilo: iniziale.rag.p ?? 'medio' }, onColori: c => mappaRag?.colori(c), onRilascia: (x, y) => { const r = map.getCanvas().getBoundingClientRect(), t = document.elementFromPoint(x, y); if (t === map.getCanvas() || t?.closest('.maplibregl-marker')) tabRag.clic(map.unproject([x - r.left, y - r.top])); }, onMappa: o => mappaRag?.imposta(o), onAttesa: b => mappaRag?.inAttesa(b), onAdatta: fc => { if (saltaAdatta) { saltaAdatta = false; return; } const b = new maplibregl.LngLatBounds(); fc.features.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c))); map.fitBounds(b, { padding: { ...margini(), left: innerWidth > 640 ? 340 : 70 }, maxZoom: 17 }); } });
   misura = creaMisura('', { onApri: () => pannello.imposta(true), onTab: id => { if (id === 'accessibilita') tabAcc.mostra(); if (id === 'incidenti') tabInc.mostra(); else tabInc.nascondi(); if (id === 'isocrone') tabIso.mostra(); else { tabIso.nascondi(); mappaIso?.nascondi(); } if (id === 'percorso') { mappaPerc?.mostra(); tabPerc.mostra(); } else { tabPerc.nascondi(); mappaPerc?.nascondi(); } if (id === 'raggio') { mappaRag?.mostra(); tabRag.mostra(); } else { tabRag.nascondi(); mappaRag?.nascondi(); } } });
   map = new maplibregl.Map({
-    container: 'mappa', hash: true, bounds: VISTA_BASE.bbox, fitBoundsOptions: { padding: paddingHome() }, maxBounds: LIMITE, maxZoom: 19, attributionControl: { compact: true },
+    container: 'mappa', hash: !iniziale?.c, ...(iniziale?.c ? { center: iniziale.c, zoom: iniziale.z ?? 14, bearing: iniziale.b ?? 0, pitch: iniziale.p ?? 0 } : { bounds: VISTA_BASE.bbox, fitBoundsOptions: { padding: paddingHome() } }), maxBounds: LIMITE, maxZoom: 19, attributionControl: { compact: true },
     style: 'https://tiles.openfreemap.org/styles/positron',
   });
   map.addControl(creaBarraMappa(map, VISTA_BASE, info), 'top-right');
@@ -418,7 +421,7 @@ async function avvio() {
   map.addControl({ onAdd: () => logo, onRemove: () => logo.remove() }, 'bottom-right');
   map.on('mousemove', e => { posMouse.textContent = `Lat ${e.lngLat.lat.toFixed(5)} · Lon ${e.lngLat.lng.toFixed(5)}`; });
   map.on('mouseout', () => { posMouse.textContent = 'Lat — · Lon —'; });
-  map.on('load', () => {
+  map.on('load', async () => {
     // Crediti della mappa chiusi di default (si aprono dal pulsante «i»).
     const attr = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
     attr?.removeAttribute('open'); attr?.classList.remove('maplibregl-compact-show');
@@ -515,7 +518,7 @@ async function avvio() {
     mappaPerc = creaMappaPercorso(map, { davanti: 'f-pannello', onClick: ll => tabPerc.clic(ll) });
     mappaRag = creaMappaRaggio(map, { davanti: 'f-pannello', onClick: ll => tabRag.clic(ll), onSposta: (ll, fin) => tabRag.sposta(ll, fin) });
     if (!$('tp-raggio').hidden) { mappaRag.mostra(); tabRag.mostra(); }
-    else if (new URLSearchParams(location.search).has('raggio')) { pannello.imposta(true); $('tab-raggio').click(); }      // link condiviso: apre il tab e ricalcola
+    else if (!iniziale && new URLSearchParams(location.search).has('raggio')) { pannello.imposta(true); $('tab-raggio').click(); }      // link condiviso: apre il tab e ricalcola
     if (!$('tp-percorso').hidden) { mappaPerc.mostra(); tabPerc.mostra(); }      // tab aperta prima della fine del caricamento della mappa
     if (!$('tp-isocrone').hidden) tabIso.mostra();      // tab aperta prima della fine del caricamento della mappa
     const lz = $('live-zoom');
@@ -525,9 +528,10 @@ async function avvio() {
     creaCivici(map, { casella: $('mostra-civici'), prima: 'f-pannello' });  // i civici stanno sotto la fascia, che resta leggibile
     maniglie();
     applicaFiltri();
+    if (iniziale) await applicaStato(iniziale).catch(e => console.warn('Vista condivisa applicata in parte:', e.message));
     window.__pronto = true;
   });
-  window.__app = { get S() { return S; }, get map() { return map; } };
+  window.__app = { get S() { return S; }, get map() { return map; }, raccogliStato };
 }
 avvio();
 
@@ -537,6 +541,85 @@ const VISTA_BASE = { bbox: [[13.265, 38.075], [13.44, 38.195]] };
 // Area massima visibile: a ovest Terrasini, a est Casteldaccia, a sud Santa Cristina Gela, a nord un po' di mare. [ovest, sud] [est, nord]
 const LIMITE = [[13.04, 37.85], [13.58, 38.30]];
 const paddingHome = () => innerWidth <= 640 ? { top: 70, bottom: 150, left: 12, right: 12 } : { top: 40, bottom: 40, left: 40, right: 40 };
+
+// ---- Condividi quello che vedi: stato della vista ⇄ link ----
+const tabAttiva = () => document.querySelector('.dx-testa [role=tab][aria-selected=true]')?.id.replace('tab-', '') || 'scheda';
+function raccogliStato() {
+  const st = { ...vistaDa({ ...map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }) };
+  const f = Object.fromEntries(Object.entries(filtri.stato).filter(([, v]) => v));
+  if (Object.keys(f).length) st.f = f;
+  if (correnteId) st.via = correnteId;
+  if (modo3d) { st.d3 = 1; st.es = esagerazione; if (S) st.tr = [Math.round(S.da), Math.round(S.a)]; }
+  if (satellite) st.sat = 1;
+  if (!rilievoOn) st.ril = 0;
+  if (areeOn) st.ar = 1;
+  if ($('mostra-civici').checked) st.ci = 1;
+  st.pa = pannello.aperto ? 1 : 0;
+  const t = tabAttiva(); st.t = t;
+  // solo lo stato del tab aperto: gli altri non sono visibili a chi riceve
+  const tabelle = { raggio: ['rag', tabRag], percorso: ['per', tabPerc], isocrone: ['iso', tabIso], accessibilita: ['acc', tabAcc], incidenti: ['inc', tabInc] };
+  if (tabelle[t]) { const x = tabelle[t][1].stato(); if (x) st[tabelle[t][0]] = x; }
+  return st;
+}
+
+// Riapplica la vista ricevuta. La camera si rimette per ultima: filtri, via e tab la spostano da sé.
+async function applicaStato(st) {
+  saltaAdatta = true; setTimeout(() => { saltaAdatta = false; }, 8000);   // il tab Raggio/Percorso non deve riadattare la mappa
+  if (st.sat) attivaSatellite(true);
+  if (st.ril === 0) attivaRilievoColorato(false);
+  if (st.ar) attivaAree(true);
+  if (st.ci !== undefined && $('mostra-civici').checked !== !!st.ci) { $('mostra-civici').checked = !!st.ci; $('mostra-civici').dispatchEvent(new Event('change')); }
+  if (st.f) {
+    for (const k of ['circ', 'quart', 'upl', 'classe', 'tipo', 'strada', 'ciclo', 'barr', 'via']) if (st.f[k]) { try { filtri.imposta(k, st.f[k]); } catch { /* territorio che non esiste più */ } }
+    ricerca.aggiorna();
+  }
+  if (st.via && perId.has(st.via)) {
+    if (st.d3) { esagerazione = st.es ?? esagerazione; $('esag-r').value = esagerazione; $('esag-v').textContent = `×${esagerazione}`; }
+    await seleziona(st.via);
+    if (st.d3) { attiva3D(true); if (S && st.tr) { S.da = Math.min(st.tr[0], S.lung); S.a = Math.min(st.tr[1], S.lung); aggiorna(); } }
+  }
+  pannello.imposta(st.pa !== 0);
+  const tab = st.t && TAB.includes(st.t) ? st.t : 'scheda';
+  const tabelle = { raggio: null, percorso: tabPerc, isocrone: tabIso, accessibilita: tabAcc, incidenti: tabInc };
+  if (st[{ percorso: 'per', isocrone: 'iso', accessibilita: 'acc', incidenti: 'inc' }[tab]] && tabelle[tab]) {
+    const dati = st[{ percorso: 'per', isocrone: 'iso', accessibilita: 'acc', incidenti: 'inc' }[tab]];
+    if (tab !== 'percorso') tabelle[tab].imposta(dati);
+  }
+  misura.tab(tab);
+  if (tab === 'percorso' && st.per) { await tabPerc.mostra(); await tabPerc.imposta(st.per); }
+  if (st.c) map.jumpTo({ center: st.c, zoom: st.z ?? map.getZoom(), bearing: st.b ?? 0, pitch: st.p ?? 0 });
+}
+
+// Copia negata (iframe senza permesso): finestra con il link da copiare a mano. prompt() è bloccato negli iframe di altri siti.
+function mostraLink(url) {
+  let d = document.getElementById('dlg-link');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'dlg-link'; d.className = 'dlg-link';
+    d.innerHTML = '<form method="dialog"><p><strong>Link a questa vista</strong></p><input type="text" readonly aria-label="Link da copiare"><p class="misura-nota">Seleziona e copia (Ctrl+C), poi incollalo dove vuoi.</p><button class="acc-opz">Chiudi</button></form>';
+    document.body.append(d);
+  }
+  const i = d.querySelector('input'); i.value = url;
+  if (!d.open) d.showModal();
+  i.select();
+}
+function avvisa(testo) {
+  let t = document.getElementById('avviso-link');
+  if (!t) { t = document.createElement('div'); t.id = 'avviso-link'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.textContent = testo; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2500);
+}
+async function condividiVista() {
+  const url = linkCondivisione(raccogliStato(), location);
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+    try { await navigator.share({ title: document.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); avvisa('Link copiato'); return; } catch { /* negata: provo il metodo vecchio */ }
+  try {
+    const a = document.createElement('textarea'); a.value = url; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
+    const ok = document.execCommand('copy'); a.remove();
+    if (ok) { avvisa('Link copiato'); return; }
+  } catch { /* resta la copia a mano */ }
+  mostraLink(url);
+}
 
 // Barra comandi della mappa: pulsanti tondi in riga (vista iniziale, posizione, zoom, condividi, fonti, schermo intero).
 function creaBarraMappa(mappa, home, info) {
@@ -567,10 +650,7 @@ function creaBarraMappa(mappa, home, info) {
     ['gps', 'Vai alla mia posizione', () => navigator.geolocation?.getCurrentPosition(
       p => mappa.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: Math.max(mappa.getZoom(), 15) }),
       () => { b.gps.title = 'Posizione non disponibile'; })],
-    ['cond', 'Copia il link a questa vista', async () => {
-      try { await navigator.clipboard.writeText(location.href); b.cond.title = 'Link copiato'; } catch { prompt('Copia il link:', location.href); }
-      setTimeout(() => { b.cond.title = 'Copia il link a questa vista'; }, 2000);
-    }],
+    ['cond', 'Condividi: copia il link a questa vista', condividiVista],
     ['info', 'Guida, fonti e credits', () => info.apri('guida')],
     ['schermo', 'Schermo intero', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()],
   ];
