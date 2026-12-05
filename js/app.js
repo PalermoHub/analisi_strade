@@ -678,8 +678,8 @@ function creaBarraMappa(mappa, home, info) {
   liv.append(bLiv, menu);
   const azioni = [
     bottone('cond', 'Condividi: copia il link a questa vista', condividiVista),
-    bottone('info', 'Guida, fonti e credits', () => info.apri('guida')),
     bottone('schermo', 'Schermo intero', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
+    bottone('info', 'Guida, fonti e credits', () => info.apri('guida')),
   ];
 
   // Colonna sotto: orientamento e zoom
