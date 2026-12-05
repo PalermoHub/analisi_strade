@@ -6,6 +6,10 @@ Mappa interattiva dei **profili altimetrici di strade e sentieri di Palermo**: s
 
 Un progetto di [OpenDataSicilia](https://www.opendatasicilia.it/) · PalermoHub.
 
+<img width="1920" height="1080" alt="2026-12-05_18h31_47" src="https://github.com/user-attachments/assets/b49a0a78-c025-4671-a332-a8df3524013e" />
+
+<img width="1920" height="1080" alt="2026-12-05_18h33_23" src="https://github.com/user-attachments/assets/f04f158d-d600-478c-a838-c10aa6fb07d1" />
+
 ## Cosa si può fare
 
 - **Scheda**: profilo di una via, con due cerchi da trascinare per scegliere un tratto (lunghezza, salita, discesa, pendenza media e massima) e una sonda che legge la quota. Le strade sono colorate per pendenza media (soglie 5 / 8 / 12 %).
