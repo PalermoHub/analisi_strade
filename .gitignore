@@ -1,0 +1,26 @@
+# Lista bianca: si pubblica solo ciò che serve all'app online.
+*
+!.gitignore
+!index.html
+!css/
+!css/*.css
+!js/
+!js/*.js
+!js/vendor/
+!js/vendor/*.js
+!img/
+!img/opendatasicilia.png
+!img/social-card.jpg
+!img/guida/
+!img/guida/*.jpg
+!data/
+!data/*.json
+!data/*.geojson
+!data/profili/
+!data/profili/*.json
+!tiles/
+!tiles/dem/
+!tiles/terrain/
+!tiles/*/*/
+!tiles/*/*/*/
+!tiles/*/*/*/*.png

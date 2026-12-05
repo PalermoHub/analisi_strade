@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Profili altimetrici delle strade e dei sentieri di Palermo</title>
+<meta name="description" content="Clicca una strada o un sentiero di Palermo e leggi il suo profilo altimetrico: lunghezza, salita, discesa e pendenza di ogni tratto.">
+<meta name="keywords" content="Palermo, pendenza, salite, discese, profilo altimetrico, strade, sentieri, accessibilità, pedonabilità, tempi a piedi, isocrone, incidenti stradali, residenti, mobilità, open data, OpenStreetMap, DTM, Digital Twin, OpenDataSicilia">
+<meta name="author" content="OpenDataSicilia">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#1f6f8b">
+
+
+<link rel="canonical" href="https://palermohub.github.io/analisi_strade/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://palermohub.github.io/analisi_strade/">
+<meta property="og:locale" content="it_IT">
+<meta property="og:site_name" content="Salite e discese di Palermo">
+<meta property="og:title" content="Salite e discese di Palermo: profili altimetrici di strade e sentieri">
+<meta property="og:description" content="Clicca una strada o un sentiero di Palermo e leggi il suo profilo altimetrico: salita, discesa e pendenza di ogni tratto. Con accessibilità a piedi, residenti e incidenti per pendenza.">
+<meta property="og:image" content="https://palermohub.github.io/analisi_strade/img/social-card.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mappa di Palermo con strade e sentieri colorati per pendenza e il titolo del progetto su fondo scuro">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Salite e discese di Palermo: profili altimetrici di strade e sentieri">
+<meta name="twitter:description" content="Clicca una strada o un sentiero di Palermo e leggi il suo profilo altimetrico: salita, discesa e pendenza di ogni tratto.">
+<meta name="twitter:image" content="https://palermohub.github.io/analisi_strade/img/social-card.jpg">
+<meta name="twitter:image:alt" content="Mappa di Palermo con strade e sentieri colorati per pendenza e il titolo del progetto su fondo scuro">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M1 13l4-6 3 3 4-7 3 10z%27 fill=%27%231f6f8b%27/%3E%3C/svg%3E">
+
+
+
+<link rel="stylesheet" href="css/maplibre-gl.css">
+<link rel="stylesheet" href="css/stile.css?v=67">
+
+<!-- Google Analytics: caricato dopo il primo rendering, per non rallentare l'avvio -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  addEventListener('load', function () {
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=G-KHR1GHDRQS';
+    document.head.appendChild(s);
+    gtag('js', new Date());
+    gtag('config', 'G-KHR1GHDRQS');
+  });
+</script>
+
+</head>
+<body>
+<header class="testata">
+  <svg class="marchio" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19l6-9 4 5 5-9 5 13z"/></svg>
+  <h1>Salite e discese di Palermo</h1>
+  <p class="sottotitolo">Strade e sentieri, colorati per pendenza</p>
+</header>
+<main class="area" id="area">
+<div class="mappa-wrap" id="mappa-wrap">
+  <div id="mappa" aria-label="Mappa di Palermo"></div>
+  <div class="barra" id="barra">
+    <section class="pf" id="pannello-filtri" aria-label="Filtri per territorio, tipo di strada, ciclabilità e barriere di pendenza" hidden>
+      <div class="pf-testa"><button type="button" class="pf-maniglia" aria-label="Chiudi i filtri"></button><strong>Filtri</strong><button id="azzera" type="button" hidden>Azzera filtri</button></div>
+      <label for="t-circ">Circoscrizione</label>
+      <div class="combo"><input id="t-circ" type="text" placeholder="Tutte" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-circ"><ul id="l-circ" role="listbox" hidden></ul></div>
+      <label for="t-quart">Quartiere</label>
+      <div class="combo"><input id="t-quart" type="text" placeholder="Tutti" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-quart"><ul id="l-quart" role="listbox" hidden></ul></div>
+      <label for="t-upl">UPL · Unità di primo livello</label>
+      <div class="combo"><input id="t-upl" type="text" placeholder="Tutte" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-upl"><ul id="l-upl" role="listbox" hidden></ul></div>
+      <label for="t-strada">Tipo di strada</label>
+      <div class="combo"><input id="t-strada" type="text" placeholder="Tutti" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-strada"><ul id="l-strada" role="listbox" hidden></ul></div>
+      <label for="t-ciclo">Ciclabilità</label>
+      <div class="combo"><input id="t-ciclo" type="text" placeholder="Tutte" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-ciclo"><ul id="l-ciclo" role="listbox" hidden></ul></div>
+      <label for="t-barr">Barriere di pendenza</label>
+      <div class="combo"><input id="t-barr" type="text" placeholder="Tutte" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-barr"><ul id="l-barr" role="listbox" hidden></ul></div>
+      <p class="pf-nota">La pendenza si sceglie dalla legenda. Le vie fuori filtro restano in mappa, smorzate.</p>
+    </section>
+    <div class="chips" id="chips" aria-label="Filtri attivi" hidden></div>
+    <div class="pillola">
+      <svg class="lente" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="cerca" type="search" placeholder="Cerca" title="Scorciatoia da tastiera: /" aria-label="Cerca una via, un sentiero o un territorio" autocomplete="off" aria-controls="risultati">
+      <button id="b-cerca-x" type="button" title="Reset (anche tasto destro del mouse)" aria-label="Reset della ricerca e dei filtri">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1M4 3.5v3.2h3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+      </button>
+      <ul id="risultati" role="listbox" hidden></ul>
+      <button id="b-filtri" type="button" aria-expanded="false" aria-controls="pannello-filtri" title="Filtri (F)" aria-label="Filtri">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        <span id="n-filtri" hidden></span>
+      </button>
+    </div>
+  </div>
+  <aside class="legenda" aria-label="Legenda">
+    <details id="leg-det" open>
+    <summary>Legenda</summary>
+    <div id="leg-pend">
+    <strong>Pendenza media</strong> <small>(clic per filtrare)</small>
+    <ul>
+      <li><button type="button" data-classe="agevole" aria-pressed="false"><i style="background:#2a9d8f"></i>fino al 5% · agevole <small></small></button></li>
+      <li><button type="button" data-classe="impegnativa" aria-pressed="false"><i style="background:#e9c46a"></i>5–8% · impegnativa <small></small></button></li>
+      <li><button type="button" data-classe="difficile" aria-pressed="false"><i style="background:#e76f51"></i>8–12% · difficile <small></small></button></li>
+      <li><button type="button" data-classe="non accessibile" aria-pressed="false"><i style="background:#9d0208"></i>oltre il 12% <small></small></button></li>
+      <li><button type="button" data-tipo="sentiero" aria-pressed="false"><i class="tratteggio"></i>sentiero (tratteggio, stessi colori) <small></small></button></li>
+    </ul>
+    </div>
+    <div id="leg-iso" hidden></div>
+    <div class="leg-sez">
+      <label id="live-zoom-l" class="interr" title="A ogni filtro la mappa si adatta alle vie rimaste"><span>Live zoom</span><input id="live-zoom" type="checkbox" role="switch" checked><i class="sw" aria-hidden="true"></i></label>
+      <label id="civici-l" class="interr" title="Numeri civici ANNCSU, dallo zoom 16"><span>Civici</span><input id="mostra-civici" type="checkbox" role="switch" checked><i class="sw" aria-hidden="true"></i></label>
+      <label id="aree-l" class="interr" title="Aree pedonali e piazze (poligoni OpenStreetMap)"><span>Aree pedonali</span><input id="mostra-aree" type="checkbox" role="switch"><i class="sw" aria-hidden="true"></i></label>
+      <label id="esag" class="leg-esag" title="Esagera le altezze rispetto alle distanze (1 = scala reale)"><span>Esagerazione</span> <input id="esag-r" type="range" min="1" max="10" step="0.5" value="5"> <output id="esag-v">×5</output></label>
+    </div>
+      </details>
+  </aside>
+  <button id="linguetta" class="linguetta" type="button" aria-expanded="true" aria-controls="dx" title="Apri/chiudi la scheda (S)">
+    <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Scheda</span>
+  </button>
+</div>
+<aside class="dx" id="dx" aria-label="Scheda della via selezionata">
+  <div class="dx-grip" id="dx-grip" role="separator" aria-orientation="vertical" aria-label="Larghezza della scheda" aria-valuemin="400" aria-valuemax="500" aria-valuenow="440" tabindex="0" title="Trascina per regolare la larghezza (400–500 px)"></div>
+  <div class="dx-int">
+    <div class="dx-sheet-testa" id="dx-sheet-testa">
+      <button type="button" class="dx-maniglia" id="dx-maniglia" aria-label="Chiudi la scheda: tocca o trascina verso il basso"></button>
+      <div class="dx-sheet-riga">
+        <h2 id="dx-titolo">Scheda</h2>
+        <button type="button" class="dx-misura-link" id="dx-misura-link">Come è stato misurato</button>
+      </div>
+    </div>
+    <div class="dx-testa">
+      <div class="dx-tabs"><button type="button" class="dx-freccia" data-dir="-1" aria-label="Tab precedenti" hidden>‹</button><div role="tablist" aria-label="Sezioni della scheda"><button role="tab" id="tab-scheda" aria-selected="true" aria-controls="tp-scheda" type="button">Scheda</button><button role="tab" id="tab-accessibilita" aria-selected="false" aria-controls="tp-accessibilita" tabindex="-1" type="button">Accessibilità</button><button role="tab" id="tab-raggio" aria-selected="false" aria-controls="tp-raggio" tabindex="-1" type="button">Dove arrivo</button><button role="tab" id="tab-isocrone" aria-selected="false" aria-controls="tp-isocrone" tabindex="-1" type="button">Isocrone</button><button role="tab" id="tab-percorso" aria-selected="false" aria-controls="tp-percorso" tabindex="-1" type="button">Percorso</button><button role="tab" id="tab-incidenti" aria-selected="false" aria-controls="tp-incidenti" tabindex="-1" type="button">Incidenti</button><button role="tab" id="tab-misura" aria-selected="false" aria-controls="tp-misura" tabindex="-1" type="button" data-apri-misura>Come è stato misurato</button></div><button type="button" class="dx-freccia" data-dir="1" aria-label="Altri tab" hidden>›</button></div>
+      <button type="button" id="dx-chiudi" class="dx-chiudi" aria-label="Chiudi la scheda">×</button>
+    </div>
+    <div role="tabpanel" id="tp-scheda" aria-labelledby="tab-scheda" class="dx-corpo" tabindex="0"></div>
+    <div role="tabpanel" id="tp-accessibilita" aria-labelledby="tab-accessibilita" class="dx-corpo" tabindex="0" hidden></div>
+    <div role="tabpanel" id="tp-raggio" aria-labelledby="tab-raggio" class="dx-corpo" tabindex="0" hidden></div>
+    <div role="tabpanel" id="tp-isocrone" aria-labelledby="tab-isocrone" class="dx-corpo" tabindex="0" hidden></div>
+    <div role="tabpanel" id="tp-percorso" aria-labelledby="tab-percorso" class="dx-corpo" tabindex="0" hidden></div>
+    <div role="tabpanel" id="tp-incidenti" aria-labelledby="tab-incidenti" class="dx-corpo" tabindex="0" hidden></div>
+    <div role="tabpanel" id="tp-misura" aria-labelledby="tab-misura" class="dx-corpo fonti-corpo" tabindex="0" hidden></div>
+  </div>
+</aside>
+</main>
+<dialog id="fonti" aria-labelledby="fonti-titolo">
+  <header class="info-testa">
+    <div><h2 id="fonti-titolo">Salite e discese di Palermo</h2><p>Guida, fonti dei dati e credits</p></div>
+    <button type="button" id="fonti-chiudi" aria-label="Chiudi" title="Chiudi"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </header>
+  <div id="schede-info" role="group" aria-label="Sezione">
+    <button type="button" data-info="fonti" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Fonti dei dati</span></button>
+    <button type="button" data-info="guida" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 21.5A2.5 2.5 0 0 1 6.5 19H20"/></svg><span>Guida</span></button>
+<button type="button" data-info="credits" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2.1.8 3.5 2.8 3.5 5.5"/></svg><span>Credits</span></button>
+  </div>
+  <div id="corpo-info" tabindex="-1">
+    <section id="info-guida" aria-label="Guida all’uso">
+      <div class="guida">
+        <p class="guida-lead">Questa guida spiega, in parole semplici, che cosa mostra questa pagina, a cosa serve e come si usa, passo dopo passo.</p>
+
+        <h3>1. Che cos’è questa app</h3>
+        <p><strong>Salite e discese di Palermo</strong> è una mappa interattiva di tutte le strade e i sentieri della città. Ogni via è colorata in base alla sua <strong>pendenza</strong>, cioè a quanto sale o scende: verde se è quasi in piano, giallo e arancione se la salita si sente, rosso scuro se è molto ripida.</p>
+        <p>Cliccando su una via si apre una <strong>scheda</strong> con i numeri: quanto è lunga, di quanto sale e scende, com’è fatto il suo profilo e se è adatta a chi va a piedi, in carrozzina, in bici o con un mezzo pesante.</p>
+        <figure><img src="img/guida/01-mappa.jpg" alt="Schermata iniziale: mappa di Palermo con le strade colorate per pendenza, legenda in basso a sinistra, barra dei pulsanti in alto e pannello della scheda a destra" loading="lazy" width="1440" height="900"><figcaption>La schermata iniziale: la mappa a sinistra, la scheda a destra.</figcaption></figure>
+
+        <h3>2. A cosa serve</h3>
+        <ul>
+          <li><strong>Per i cittadini:</strong> sapere se una strada è troppo ripida per un passeggino, una carrozzina, una persona anziana o una bicicletta.</li>
+          <li><strong>Per chi progetta e decide:</strong> capire in quali quartieri la pendenza rende difficile muoversi e dove conviene intervenire per primi.</li>
+          <li><strong>Per chi vuole capire la città:</strong> vedere quanti residenti vivono lontano da fermate, scuole e pronto soccorso se si tiene conto della salita, e se sulle strade ripide succedono più o meno incidenti.</li>
+        </ul>
+        <p class="guida-nota">Non è un documento ufficiale e non certifica che una strada sia «a norma». È uno strumento per orientarsi e fare domande ai dati.</p>
+
+        <h3>3. Leggere la mappa</h3>
+        <p>In basso a sinistra c’è la <strong>legenda</strong> della pendenza media:</p>
+        <ul>
+          <li><strong>Verde</strong> · fino al 5%: agevole.</li>
+          <li><strong>Giallo</strong> · dal 5 all’8%: impegnativa.</li>
+          <li><strong>Arancione</strong> · dall’8 al 12%: difficile.</li>
+          <li><strong>Rosso scuro</strong> · oltre il 12%: molto ripida.</li>
+          <li><strong>Linea tratteggiata</strong>: sentiero (stessi colori delle strade).</li>
+        </ul>
+        <p>Che cosa vuol dire «5%»? Che ogni 100 metri in avanti ci si alza di 5 metri. Il numero accanto a ogni voce dice quante vie ci sono in quella classe. <strong>Cliccando su una voce</strong> la mappa mostra solo quelle vie; cliccandoci di nuovo, tornano tutte.</p>
+        <p>Sotto la legenda ci sono quattro comandi: l’interruttore <strong>Live zoom</strong> (acceso di default) fa adattare la mappa alle vie rimaste ogni volta che cambi un filtro; l’interruttore <strong>Civici</strong> mostra i numeri civici (compaiono ingrandendo la mappa), l’interruttore <strong>Aree pedonali</strong> mostra o nasconde aree pedonali e piazze, e il cursore <strong>Esagerazione</strong> allarga le altezze del profilo disegnato in mappa, da ×1 (scala reale) a ×10, per vedere meglio anche le piccole salite.</p>
+
+        <h3>4. Aree pedonali e vie pedonali</h3>
+        <p>In città a piedi si va in due modi diversi, e la mappa li mostra in due modi diversi.</p>
+        <ul>
+          <li><strong>Via pedonale</strong>: è una <em>strada</em>, una linea come le altre. Ha il colore della sua pendenza, si clicca, ha la sua scheda e nella scheda compare il distintivo arancione <strong>«via pedonale»</strong> accanto al nome. Esempi: Via Maqueda, Via Vittorio Emanuele. Per vederle tutte, scegli «via pedonale» tra i <strong>Tipo di strada</strong> dei filtri (punto 7).</li>
+          <li><strong>Area pedonale o piazza</strong>: è una <em>superficie</em>, disegnata come una macchia <strong>color ocra</strong> con il nome scritto sopra (dall’ingrandimento 16 in poi). Non ha pendenza né profilo: serve a capire dov’è lo spazio aperto in cui si cammina senza auto. Esempi: Piazza Pretoria, Piazza Bologni.</li>
+        </ul>
+        <p>Le aree sono <strong>spente di default</strong>, per non coprire la mappa. Per accenderle usa l’interruttore <strong>Aree pedonali</strong> in basso a sinistra, oppure il pulsante a esagono tra i pulsanti tondi in alto. Le strade restano sempre sopra le aree: se clicchi dove c’è una strada, si apre la strada; se clicchi dove c’è solo l’ocra, si apre un riquadro con le informazioni dell’area.</p>
+        <figure><img src="img/guida/10-aree-pedonali.jpg" alt="Mappa del centro storico con le piazze in color ocra e, aperto su Piazza Pretoria, un riquadro con superficie misurata e dati dell’elenco comunale" loading="lazy" width="1440" height="900"><figcaption>Le aree pedonali e le piazze in ocra; il clic su Piazza Pretoria apre il riquadro con i suoi dati.</figcaption></figure>
+        <p>Come si legge il riquadro di un’area:</p>
+        <ul>
+          <li><strong>Area pedonale</strong> o <strong>Piazza</strong> e la <strong>superficie</strong> in metri quadrati, misurata sul disegno di OpenStreetMap.</li>
+          <li><strong>Elenco comunale delle aree pedonali</strong>: se l’area è nell’elenco del Comune, vedi l’anno (o gli anni) in cui è stata istituita, i metri quadrati dichiarati dal Comune e l’ordinanza (per esempio «OD n. 917 del 18/7/2014»). Se non compare, c’è scritto «Non compare nell’elenco comunale»: l’elenco è aggiornato al 2016, quindi una piazza pedonalizzata dopo non c’è.</li>
+          <li>I due valori di superficie possono <strong>non coincidere</strong>: uno è misurato sulla mappa, l’altro è dichiarato nell’atto. Non è un errore, sono due fonti diverse.</li>
+        </ul>
+        <figure><img src="img/guida/11-via-pedonale.jpg" alt="Scheda di Via Maqueda con il distintivo arancione «via pedonale» accanto al nome, il profilo quasi piatto in mappa e le aree pedonali in ocra" loading="lazy" width="1440" height="900"><figcaption>Una via pedonale: Via Maqueda, con il distintivo «via pedonale» nella scheda.</figcaption></figure>
+        <p class="guida-nota">Pedonale non vuol dire «senza pendenza»: una via pedonale ha comunque la sua pendenza e i suoi verdetti. Le aree, invece, sono solo superfici: nessun verdetto, nessun profilo.</p>
+
+        <h3>5. I pulsanti tondi in alto sulla mappa</h3>
+        <ul>
+          <li><strong>Casa</strong>: torna alla vista iniziale di tutta Palermo.</li>
+          <li><strong>Freccia</strong>: la bussola. Gira insieme alla mappa; un clic riporta il nord in alto.</li>
+          <li><strong>Cubo</strong>: vista 3D, con il rilievo inclinato.</li>
+          <li><strong>Livelli</strong>: vista satellitare. <strong>Monte</strong>: mostra o nasconde il rilievo colorato, per vedere solo la carta di base. <strong>Esagono</strong>: aree pedonali e piazze (in giallo ocra); un clic su una piazza mostra superficie e, se c’è, l’istituzione dall’elenco comunale.</li>
+          <li><strong>+ e −</strong>: ingrandisce e riduce. Funzionano anche la rotella del mouse e il pizzico con due dita.</li>
+          <li><strong>Mirino</strong>: ti porta alla tua posizione (il browser chiede il permesso).</li>
+          <li><strong>Condividi</strong>: copia il link alla vista che stai guardando, da mandare a qualcuno.</li>
+          <li><strong>i</strong>: apre questa finestra.</li>
+          <li><strong>Angoli</strong>: schermo intero.</li>
+        </ul>
+
+        <h3>6. Cercare una via</h3>
+        <p>In basso al centro c’è la casella di ricerca. Scrivi il nome di una <strong>via, di un sentiero, di un quartiere</strong> o un <strong>numero civico</strong> e scegli il risultato dall’elenco: la mappa si porta lì e si apre la scheda. Per cercare più in fretta premi il tasto <kbd>/</kbd>.</p>
+        <p>La freccia circolare accanto alla casella (o il clic destro del mouse) azzera la ricerca e tutti i filtri.</p>
+        <figure><img src="img/guida/02-ricerca.jpg" alt="Casella di ricerca con scritto «Via Papa Giovanni» e un risultato sopra, «Via Papa Giovanni XXIII», con la lunghezza 0,5 km" loading="lazy" width="1440" height="900"><figcaption>Ricerca di una via: basta scrivere le prime lettere.</figcaption></figure>
+
+        <h3>7. Filtrare per zona</h3>
+        <p>Il pulsante arancione a destra della ricerca (o il tasto <kbd>F</kbd>) apre i <strong>filtri per territorio</strong>: <strong>Circoscrizione</strong>, <strong>Quartiere</strong> e <strong>UPL</strong> (Unità di primo livello, una suddivisione statistica più piccola), <strong>Tipo di strada</strong> (residenziale, di servizio, scalinata, sentiero, pista ciclabile…, con il numero di vie) e <strong>Ciclabilità</strong> (vie adatte alla bici, vie dove serve l’e-bike, vie difficili anche in e-bike: soglie di screening sul 90° percentile della pendenza) e <strong>Barriere di pendenza</strong> (nessuna barriera, ammessa con ripiani di sosta, oltre i limiti delle rampe: le soglie del D.M. 236/1989 spiegate nella scheda della via). I filtri si combinano: per esempio le vie dove serve l’e-bike <em>e</em> con barriere ammesse solo con ripiani. Scrivi per cercare, scegli la zona e la mappa mette in evidenza le vie di quella zona; le altre restano visibili ma sbiadite. «Azzera filtri» li toglie. Ogni filtro scelto compare come etichetta sopra la barra di ricerca e il pulsante dei filtri mostra quanti ne hai attivi.</p>
+        <figure><img src="img/guida/09-filtri.jpg" alt="Pannello dei filtri aperto sopra la ricerca, con le sei caselle Circoscrizione, Quartiere, UPL, Tipo di strada, Ciclabilità e Barriere di pendenza; le ultime due sono scelte («serve l’e-bike» e «ammessa con ripiani di sosta») e compaiono come etichette sopra la barra, con il numero 2 sul pulsante dei filtri" loading="lazy" width="1440" height="900"><figcaption>Il pannello dei filtri con due filtri combinati: ciclabilità e barriere di pendenza.</figcaption></figure>
+
+        <h3>8. La scheda di una via</h3>
+        <p>Clicca una strada o un sentiero sulla mappa: a destra si apre la <strong>Scheda</strong>. Il pulsante «Scheda» sul bordo della mappa (o il tasto <kbd>S</kbd>) la chiude e la riapre; trascinando il suo bordo sinistro puoi renderla più larga o più stretta. Ogni blocco si apre e si chiude con il triangolino.</p>
+        <figure><img src="img/guida/03-scheda.jpg" alt="Scheda di Via Maqueda: i blocchi Territorio e Via, e dentro la via i gruppi Identificazione, Altimetria e Pendenza e forma, ciascuno con il titolo su fondo azzurro; in mappa il profilo altimetrico con due cerchi agli estremi" loading="lazy" width="1440" height="900"><figcaption>La scheda di una via, con i dati in gruppi e il profilo disegnato sopra la mappa.</figcaption></figure>
+        <p>I blocchi sono cinque:</p>
+        <ul>
+          <li><strong>Territorio</strong>: circoscrizione, quartiere e UPL in cui si trova la via. Il pulsante «Mappa» filtra la mappa su quella zona.</li>
+          <li><strong>La via</strong>, divisa in gruppi con il titolo su fondo azzurro:
+            <ul>
+              <li><strong>Identificazione</strong>: categoria, lunghezza, codice via e denominazione d’ufficio.</li>
+              <li><strong>Altimetria</strong>: <em>quota minima e massima</em> sul livello del mare, <em>salita e discesa</em> totali, <em>pendenza media</em>, <em>pendenza massima</em> (il punto più ripido, misurato su 20 metri) e <em>classe</em> (agevole, impegnativa, difficile…).</li>
+              <li><strong>Pendenza e forma</strong>: il <em>90° percentile</em> della pendenza (la pendenza sotto cui sta il 90% del percorso), i metri di salita per chilometro, i tratti oltre il 5%, l’8% e il 12%, la <em>sinuosità</em> (lunghezza divisa per la distanza in linea d’aria: 1 è una retta) e la sinuosità per la pendenza.</li>
+              <li><strong>Barriere di pendenza</strong> e <strong>Ciclabilità</strong>: vedi sotto.</li>
+              <li><strong>Accessibilità universale</strong> e <strong>Incidenti</strong> avvenuti sulla via.</li>
+            </ul>
+          </li>
+          <li><strong>Numeri civici</strong>: quanti sono, da quale a quale numero, pari e dispari.</li>
+          <li><strong>Profilo altimetrico</strong>: il grafico di come sale e scende la via.</li>
+          <li><strong>Uso e percorribilità</strong>: i verdetti (vedi il punto 10).</li>
+        </ul>
+
+        <p>Sotto ogni gruppo c’è la voce <strong>«Come si legge»</strong>, chiusa all’inizio: aprila per la spiegazione dei numeri e dei loro limiti.</p>
+        <p><strong>Le barriere di pendenza</strong> confrontano la via con le soglie del D.M. 236/1989 (D.P.R. 503/1996) per i percorsi pedonali esterni: pendenza di norma fino al 5%; fino all’8% con un <em>ripiano di sosta</em> (almeno 1,50 m) ogni 15 m al 5% e ogni 10 m all’8%, con l’intervallo ridotto in proporzione; oltre l’8% si esce dai limiti delle rampe, ammessi solo negli adeguamenti di edifici esistenti. La scheda dà l’<strong>esito</strong> (nessuna barriera, ammessa con ripiani, oltre i limiti delle rampe), quanti sono i <strong>tratti continui oltre il 5%</strong>, il più lungo oltre il 5% e oltre l’8% e quanti <strong>ripiani di sosta</strong> servirebbero per rispettare l’intervallo. Un tratto più corto di 10 m non conta: di solito è un raccordo o un errore di quota.</p>
+        <figure><img src="img/guida/15-barriere.jpg" alt="Scheda di Via Cannolicchio con il gruppo Barriere di pendenza: esito «Oltre i limiti delle rampe», due tratti continui oltre il 5%, il più lungo di 228 metri con massimo 11,5%, un tratto oltre l’8% di 35 metri, 28 ripiani di sosta stimati, e la spiegazione aperta" loading="lazy" width="1440" height="900"><figcaption>Il gruppo «Barriere di pendenza» di una via in salita.</figcaption></figure>
+        <p><strong>La ciclabilità</strong> dice quanto la via è praticabile in bici muscolare, in e-bike e in monopattino elettrico. Il livello (facile, praticabile, faticosa, non adatta) si ricava dal 90° percentile della pendenza: la bici è facile fino al 3%, praticabile fino al 5%, faticosa fino all’8%; l’e-bike fino all’8%, al 12% e al 15%; il monopattino fino al 5%, all’8% e al 12%. Una barra colorata mostra quanta parte della via sta in ciascuna fascia di pendenza. Quando la bici muscolare è faticosa e l’assistenza elettrica no, la scheda lo scrive: lì l’e-bike cambia l’accessibilità. Sono soglie di screening, non normative: non dicono nulla su fondo, larghezza o traffico.</p>
+        <figure><img src="img/guida/12-ciclabilita.jpg" alt="Scheda di Via Cannolicchio, in salita: nel gruppo Ciclabilità la bici muscolare risulta non adatta, l’e-bike praticabile e il monopattino faticoso; sotto, la barra delle fasce di pendenza quasi tutta gialla e arancione e la spiegazione aperta" loading="lazy" width="1440" height="900"><figcaption>Il gruppo «Ciclabilità» di una via in salita: l’e-bike cambia l’accessibilità.</figcaption></figure>
+
+        <h3>9. Il profilo e il tratto scelto</h3>
+        <p>Sulla mappa la via selezionata si «alza» come un disegno, con due <strong>cerchi bianchi</strong> agli estremi. Trascinandoli (oppure usando i due cursori «Inizio tratto» e «Fine tratto» nella scheda) scegli <strong>solo una parte della via</strong>: la scheda ti dà subito lunghezza, salita, discesa e pendenza di quel tratto. È utile per una via lunga che ha un solo pezzo ripido.</p>
+        <p>Nel blocco «Profilo altimetrico» puoi passare il mouse sul grafico: leggi la quota in quel punto e vedi dove si trova sulla mappa.</p>
+
+        <h3>10. I verdetti: entro il limite, oltre il limite, incerto</h3>
+        <p>Il blocco «Uso e percorribilità» confronta la pendenza massima della via (su 100 metri) con i limiti previsti dalle norme per tre usi:</p>
+        <ul>
+          <li><strong>Accessibilità</strong> per persone con disabilità motoria (DM 236/1989);</li>
+          <li><strong>Ciclabilità</strong> (DM 557/1999), anche come media su un chilometro;</li>
+          <li><strong>Mezzi pesanti</strong> (DM 6792/2001), solo per le strade.</li>
+        </ul>
+        <p>Il risultato può essere <strong>Entro il limite</strong>, <strong>Oltre il limite</strong> oppure <strong>Incerto</strong>. «Incerto» non è un errore: le quote vengono da un modello del terreno che ha un margine di errore, e vuol dire che il limite cade dentro quel margine. Il margine è scritto accanto a ogni verdetto.</p>
+        <figure><img src="img/guida/05-verdetti.jpg" alt="Grafico del profilo altimetrico (quota da 56 a 62 metri) e, sotto, il blocco Uso e percorribilità con i verdetti di accessibilità, ciclabilità e mezzi pesanti, tutti «Incerto», e il pulsante «Come è stato misurato»" loading="lazy" width="1440" height="900"><figcaption>In alto il profilo altimetrico (distanza in orizzontale, quota in verticale); sotto i verdetti, con pendenza massima, margine d’errore e limite.</figcaption></figure>
+        <p class="guida-nota">I verdetti sono un aiuto alla lettura, non una verifica di conformità di legge.</p>
+
+        <h3>11. Il tab «Accessibilità»</h3>
+        <p>Qui non si guarda una via sola ma <strong>l’intera città a confronto</strong>: una classifica dei territori. Sono tre «viste»:</p>
+        <ul>
+          <li><strong>Quanto è inaccessibile</strong>: la quota di strade con troppa pendenza.</li>
+          <li><strong>Dove intervenire prima</strong>: lo stesso dato, ma dando più peso alle vie usate da bambini piccoli e anziani e vicine a scuole, fermate e pronto soccorso.</li>
+          <li><strong>Quanti residenti</strong>: quante persone abitano dove la pendenza supera il limite, per tutti o per fascia d’età, a piedi/in bici o con mezzi pesanti.</li>
+        </ul>
+        <p>Scegli il livello (circoscrizione, quartiere o UPL) e tocca un territorio: la mappa si filtra su di lui e sotto compare l’elenco delle sue vie più critiche; toccando una via si torna alla sua scheda. Le barre più lunghe indicano i casi peggiori. Un territorio con pochi dati è segnato «poco affidabile» e va in fondo alla lista.</p>
+        <figure><img src="img/guida/06-accessibilita.jpg" alt="Tab Accessibilità con la classifica dei quartieri e le barre colorate" loading="lazy" width="1440" height="900"><figcaption>La classifica dei territori per accessibilità.</figcaption></figure>
+
+        <h3>12. Il tab «Isocrone»</h3>
+        <p>Risponde a una domanda concreta: <strong>quanto la salita allontana le persone dai servizi?</strong> Si sceglie:</p>
+        <ul>
+          <li>il <strong>mezzo</strong>: a piedi, in carrozzina (o con il passeggino), in bici o in e-bike. Per la carrozzina le scale e i tratti oltre l’8% di pendenza locale sono chiusi e compaiono in grigio; bici ed e-bike non salgono le scale. Passando da «In bici» a «In e-bike» si vede dove l’assistenza elettrica cambia ciò che si raggiunge;</li>
+          <li>il <strong>servizio</strong>: fermate, scuole, pronto soccorso, uffici comunali, monumenti;</li>
+          <li>la <strong>fascia d’età</strong> dei residenti: tutti, 65 anni e più, meno di 15 anni;</li>
+          <li>il <strong>tempo</strong> di viaggio: 5, 10 o 15 minuti;</li>
+          <li>la <strong>vista sulla mappa</strong>: «A piano» (come se la città fosse tutta piatta), «Con la pendenza» (il tempo reale, che in salita è più lungo) oppure «Solo ciò che si perde» (i tratti che con la pendenza escono dal tempo scelto).</li>
+        </ul>
+        <p>La rete stradale si colora in base ai minuti di viaggio, col mezzo scelto, dal servizio più vicino. Una frase riassume il risultato per Palermo (per esempio: «98% dei residenti raggiunge una fermata in 10 minuti su terreno piano; con la pendenza scende a 97%»), e la classifica sotto dice quali territori perdono di più.</p>
+        <figure><img src="img/guida/07-isocrone.jpg" alt="Tab Isocrone con il mezzo In carrozzina scelto, la vista Solo ciò che si perde, la legenda in basso a sinistra e, sulla mappa, i tratti persi in magenta" loading="lazy" width="1440" height="900"><figcaption>Il tab «Isocrone» in carrozzina, vista «Solo ciò che si perde»: in magenta i tratti che con la pendenza o con il limite dell’8% escono dai 10 minuti.</figcaption></figure>
+
+        <h3>13. Il tab «Percorso»</h3>
+        <p>Calcola il <strong>percorso più rapido in carrozzina o con il passeggino</strong> tra due punti. Tocca la mappa per la partenza (A) e poi per l’arrivo (B): i punti si agganciano all’incrocio più vicino. Con il cursore scegli la <strong>pendenza massima</strong> (da 3% a 12%, di partenza 8%, il riferimento delle rampe): i tratti più ripidi e le scale restano esclusi.</p>
+        <ul>
+          <li>Il risultato dà lunghezza, tempo, salita e discesa, pendenza massima e metri di tratti oltre il 5%, con il profilo altimetrico del percorso.</li>
+          <li>Dice anche di quanto il limite allunga la strada rispetto al percorso senza limite di pendenza.</li>
+          <li>Se con il limite scelto non esiste un percorso, indica il limite minimo con cui esiste e permette di usarlo.</li>
+        </ul>
+        <figure><img src="img/guida/13-percorso.jpg" alt="Tab Percorso con un percorso viola tra la partenza A e l’arrivo B, il cursore della pendenza massima all’8%, i risultati (4,24 km, 1 ora 7 minuti) e il profilo altimetrico del percorso" loading="lazy" width="1440" height="900"><figcaption>Un percorso in carrozzina con pendenza massima dell’8%: lunghezza, tempo e profilo.</figcaption></figure>
+        <p>Se abbassi il limite fino a rendere il percorso impossibile, il tab lo dice e propone il limite più basso che funziona, con un pulsante per applicarlo.</p>
+        <figure><img src="img/guida/14-percorso-limite.jpg" alt="Tab Percorso con il cursore al 5% e il messaggio: nessun percorso col limite del 5%, col 8% il percorso esiste, con il pulsante Usa il 8%" loading="lazy" width="1440" height="900"><figcaption>Con il limite al 5% non c’è un percorso: il tab indica che col 8% esiste.</figcaption></figure>
+        <p>Conta solo la pendenza e la presenza di scale: fondo, larghezza, marciapiedi, scivoli e cordoli non sono noti. È uno strumento di screening, da verificare sul posto.</p>
+
+        <h3>13 bis. Il tab «Dove arrivo»</h3>
+        <p>Mostra <strong>fin dove si arriva a piedi</strong> da un punto qualsiasi. Tocca la mappa: le strade raggiungibili entro il tempo scelto (da 1 a 30 minuti) si colorano dal più vicino (chiaro) al più lontano (scuro).</p>
+        <ul>
+          <li>I <strong>profili</strong> (Medio, Bambino, Incinta / bagagli, Anziano, Carrozzina) impostano velocità e scale; con «Personalizzato» le regoli tu. Le velocità sono preset editoriali tra 0,8 e 1,8 m/s, non misure.</li>
+          <li>Le <strong>salite rallentano</strong> secondo il modello di Tobler sulle pendenze del DTM; le scale si percorrono al 60% della velocità e sono escluse in carrozzina; ai <strong>semafori</strong> (OpenStreetMap) si aspettano 20 secondi in media.</li>
+          <li>L’indirizzo della pagina conserva punto, tempo, velocità e profilo: si può condividere. Non sono noti marciapiedi, attraversamenti, cordoli o fondo.</li>
+        </ul>
+        <h3>14. Il tab «Incidenti»</h3>
+        <p>Mette a confronto gli incidenti stradali con la pendenza delle strade:</p>
+        <ul>
+          <li><strong>Anno per anno</strong>: quanti incidenti ci sono stati, quanti gravi e quanti mortali. Un anno senza barra (2019) non è un anno senza incidenti: è un dato che manca nella fonte.</li>
+          <li><strong>Incidenti e pendenza</strong>: quanti incidenti per chilometro di strada in ciascuna classe di pendenza, per tutte le strade o separando principali e locali.</li>
+          <li><strong>Le vie più pericolose</strong>: la classifica delle vie, per chilometro o in totale. Toccando una via si apre la sua scheda.</li>
+        </ul>
+        <p>In mappa non si disegnano i singoli incidenti: vengono evidenziate solo le vie della classifica.</p>
+        <figure><img src="img/guida/08-incidenti.jpg" alt="Tab Incidenti con le barre degli incidenti per anno e per classe di pendenza" loading="lazy" width="1440" height="900"><figcaption>Il tab «Incidenti».</figcaption></figure>
+
+        <h3>15. Il tab «Come è stato misurato»</h3>
+        <p>Spiega il metodo: come si calcolano pendenze, margine d’errore e punteggi, e che cosa i numeri <em>non</em> misurano. Se vuoi capire da dove viene un risultato, parti da qui.</p>
+
+        <h3>16. Cose da sapere (i limiti dei dati)</h3>
+        <ul>
+          <li>Le quote vengono da un modello del <strong>terreno nudo</strong>: ponti, cavalcavia e sottopassi risultano «appiattiti» o corretti, quindi vicino a queste opere i numeri possono essere imprecisi.</li>
+          <li>Strade e sentieri sono quelli di <strong>OpenStreetMap</strong>, una mappa costruita da volontari: può avere errori o vie mancanti.</li>
+          <li>L’indice di accessibilità guarda pendenza e fondo stradale. <strong>Non</strong> misura marciapiedi, larghezza utile, scivoli, gradini o segnaletica tattile.</li>
+          <li>Le vie molto corte (sotto i 100 metri) e i sentieri non hanno il punteggio di accessibilità.</li>
+          <li>Le <strong>barriere di pendenza</strong> sono uno screening sulle soglie del D.M. 236/1989 fatto con quote del terreno (5 m): non vedono scivoli, gradini, cordoli, pendenza trasversale e ripiani già esistenti, e non sostituiscono il rilievo sul posto né il PEBA. Le fonti delle soglie sono manuali e guide tecniche: per un progetto va letto il testo ufficiale del decreto.</li>
+          <li>Gli incidenti sono quelli rilevati dalla Polizia Municipale, agganciati alla via più vicina; il tasso per chilometro non tiene conto del traffico.</li>
+        </ul>
+
+        <h3>17. Scorciatoie da tastiera</h3>
+        <ul class="guida-tasti">
+          <li><kbd>/</kbd> vai alla ricerca</li>
+          <li><kbd>F</kbd> apri o chiudi i filtri per territorio</li>
+          <li><kbd>S</kbd> apri o chiudi la scheda</li>
+          <li><kbd>Esc</kbd> chiudi il pannello dei filtri o questa finestra</li>
+          <li><kbd>←</kbd> <kbd>→</kbd> passa da un tab all’altro</li>
+        </ul>
+        <p class="guida-nota">Per le fonti dei dati e le licenze, apri la scheda «Fonti dei dati»; per chi ha realizzato il progetto, «Credits».</p>
+      </div>
+    </section>
+    <section id="info-fonti" aria-label="Fonti dei dati" hidden><div id="fonti-corpo" class="fonti-corpo"></div></section>
+    <section id="info-credits" aria-label="Credits" hidden>
+      <ul class="credits">
+        <li><strong>OpenDataSicilia</strong><div>© 2026 OpenDataSicilia · <a href="https://opendatasicilia.it/" target="_blank" rel="noopener">opendatasicilia.it</a><br>Applicazione: <a href="https://opensource.org/license/mit" target="_blank" rel="noopener">licenza MIT</a>.</div></li>
+        <li><strong>Licenze</strong><div>Dati OpenStreetMap: <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License (ODbL)</a>, © contributori OpenStreetMap.</div></li>
+        <li><strong>Sviluppo</strong><div>Web app progettata e sviluppata da <a href="https://www.linkedin.com/in/gbvitrano/" title="Profilo LinkedIn di @gbvitrano" target="_blank" rel="noopener">@gbvitrano</a> in collaborazione con <a href="https://www.anthropic.com/claude" title="Claude, l’assistente AI di Anthropic" target="_blank" rel="noopener">Claude AI (Anthropic)</a>, che ha affiancato le scelte architetturali, l’ottimizzazione del codice e lo sviluppo delle funzionalità di analisi e visualizzazione geospaziale.</div></li>
+        <li><strong>Dati</strong><div>© contributori OpenStreetMap (ODbL); numeri civici ANNCSU (Agenzia delle Entrate e ISTAT, CC BY 4.0); ISTAT; Comune di Palermo. Licenze e uso di ogni dato nella scheda «Fonti dei dati».</div></li>
+        <li><strong>Quote e pendenze</strong><div>DTM HR-DTM-5m, Panza et al. 2026 (CC BY 4.0). È un modello del terreno nudo: ponti, viadotti e sottopassi risultano appiattiti.</div></li>
+        <li><strong>Mappa di sfondo</strong><div>© <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © OpenMapTiles, dati © contributori OpenStreetMap.</div></li>
+        <li><strong>Software</strong><div>MapLibre GL JS (disegno della mappa).</div></li>
+        <li><strong>Grafici</strong><div>Profilo altimetrico e grafici ispirati alla libreria <a href="https://visquill.com/gallery/kungsleden" target="_blank" rel="noopener">VisQuill «Kungsleden»</a>.</div></li>
+      </ul>
+    </section>
+  </div>
+  <button type="button" id="info-cima" aria-label="Porta in cima" title="Porta in cima" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
+</dialog>
+<dialog id="galleria" aria-label="Galleria delle immagini">
+  <button type="button" class="gal-x" aria-label="Chiudi la galleria" title="Chiudi (Esc)">×</button>
+  <button type="button" class="gal-prec" aria-label="Immagine precedente" title="Precedente (←)">‹</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button type="button" class="gal-succ" aria-label="Immagine successiva" title="Successiva (→)">›</button>
+  <span class="gal-cont" aria-live="polite"></span>
+</dialog>
+<nav class="schede-app" id="schede-app" aria-label="Sezioni della scheda">
+  <button type="button" data-az="mappa" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Mappa</button>
+  <button type="button" data-az="scheda" data-tab="tab-scheda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-7 4 4 4-7 5 10z"/></svg>Scheda</button>
+  <button type="button" data-az="accessibilita" data-tab="tab-accessibilita"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><path d="M6 9l6 1.5L18 9M12 10.5V15l-3 5M12 15l3 5"/></svg>Accessibilità</button>
+  <button type="button" data-az="raggio" data-tab="tab-raggio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.8"/><path d="M12 12L6 5M12 12l7-3M12 12l2 8M12 12l-8 4"/></svg>Dove arrivo</button>
+  <button type="button" data-az="isocrone" data-tab="tab-isocrone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="9"/></svg>Isocrone</button>
+  <button type="button" data-az="percorso" data-tab="tab-percorso"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h6a3 3 0 000-6h-4a3 3 0 010-6h6"/></svg>Percorso</button>
+  <button type="button" data-az="incidenti" data-tab="tab-incidenti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19zM12 10v4.5M12 17.2v.3"/></svg>Incidenti</button>
+</nav>
+<script src="js/vendor/maplibre-gl.js"></script>
+<script type="module" src="js/app.js?v=105"></script>
+<script type="module" src="js/schede_app.js?v=6"></script>
+<script type="module" src="js/tooltip.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,589 @@
+{const d=document.getElementById("leg-det");if(d&&matchMedia("(max-width:640px)").matches)d.open=false}
+import { statisticheTratto, quotaA, sottoProfilo, indicatoriVia, ciclabilita, barrierePendenza } from './profilo.js';
+import { creaPercorso, percorsoPuntoA, percorsoSotto, percorsoProietta, percorsoPunti } from './geo.js';
+import { creaFascia } from './fascia.js?v=2';
+import { creaTenda, etichetteTenda } from './tenda.js';
+import { creaFiltri } from './filtri.js?v=5';
+import { creaRicerca } from './ricerca.js?v=8';
+import { creaFonti } from './fonti.js?v=3';
+import { creaMisura } from './misura.js?v=3';
+import { schedaVia } from './accessibilita.js?v=4';
+import { creaTabAccessibilita } from './tab_accessibilita.js?v=5';
+import { creaTabIncidenti } from './tab_incidenti.js?v=1';
+import { incidentiVia } from './incidenti.js?v=1';
+import { creaTabIsocrone } from './tab_isocrone.js?v=10';
+import { creaMappaIsocrone } from './mappa_isocrone.js?v=8';
+import { creaTabPercorso } from './tab_percorso.js?v=1';
+import { creaMappaPercorso } from './mappa_percorso.js?v=2';
+import { creaTabRaggio } from './tab_raggio.js?v=11';
+import { creaMappaRaggio } from './mappa_raggio.js?v=9';
+import { creaScheda } from './scheda.js?v=13';
+import { creaPannello } from './pannello.js';
+import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
+
+const $ = id => document.getElementById(id);
+const fmt = (n, d = 0) => n.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+const COLORI = { agevole: '#2a9d8f', impegnativa: '#e9c46a', difficile: '#e76f51', 'non accessibile': '#9d0208', nd: '#9aa0ad' };
+const TIPI = { residential: 'strada residenziale', service: 'strada di servizio', tertiary: 'strada terziaria',
+  unclassified: 'strada', secondary: 'strada secondaria', primary: 'strada primaria', living_street: 'zona residenziale', pedestrian: 'via pedonale',
+  motorway: 'autostrada', motorway_link: 'svincolo', primary_link: 'raccordo', tertiary_link: 'raccordo', secondary_link: 'raccordo',
+  path: 'sentiero', footway: 'percorso pedonale', track: 'carrareccia', steps: 'scalinata', bridleway: 'percorso equestre', cycleway: 'pista ciclabile' };
+const VUOTO = { type: 'FeatureCollection', features: [] };
+const FC = f => ({ type: 'FeatureCollection', features: f });
+const classe = p => (p <= 5 ? 'agevole' : p <= 8 ? 'impegnativa' : p <= 12 ? 'difficile' : 'non accessibile');
+
+let daEvidenziare = null, resDati = null, accDati = null, isoDati = null, incDati = null, tabAcc, tabIso, tabInc, tabPerc, tabRag, mappaIso, mappaPerc, mappaRag, filtri, ricerca, scheda, pannello, misura, territoriDati = null, territoriGeo = null, modo3d = false, satellite = false, rilievoOn = true, areeOn = false, areeDati = null, esagerazione = 5, vie = [], perId = new Map(), feat = new Map(), map, S = null, trascinando = null, correnteId = null;
+
+function imposta(nome, dati) { map.getSource(nome).setData(dati); }
+
+const FONTI_FASCIA = ['f-dentro', 'f-fuori', 'f-linea', 'f-guide', 'f-guide-et', 'f-tacc', 'f-tacc-et', 'f-tacc-pt', 'f-tacc-guida', 'f-pannello', 'f-base', 'f-titolo', 'f-coll', 'f-pend', 'sonda-g', 'sonda-gl'];
+const tuttiPunti = g => (g.type === 'LineString' ? [g.coordinates] : g.coordinates).flat();
+const unaLinea = parti => (parti.length === 1 ? { type: 'LineString', coordinates: parti[0] } : { type: 'MultiLineString', coordinates: parti });
+const margini = () => ({ top: 70, bottom: innerWidth <= 640 ? 150 : 70, left: 70, right: 70 });
+// intervallo di percorso sul quale lavorano fascia, maniglie e cursori: tutta la via in 3D, il tratto visibile in 2D
+const ambito = () => (modo3d || !S.fin ? [0, S.lung] : [S.fin.m0, S.fin.m1]);
+
+// Costruisce fascia e grafico per il tratto [m0, m1] della via (distanze assolute del profilo).
+// `vis` [v0, v1]: tratto in chiaro (quello a monitor); il resto della fascia, il margine, resta in tinta piu' tenue e compare con il pan.
+function costruisciFascia(m0, m1, bearing = map.getBearing(), vis = null) {
+  S.fin = { m0, m1 }; S.off = m0; S.visCostruita = vis ? vis[1] - vis[0] : m1 - m0;
+  const sub = percorsoSotto(S.P, m0, m1), ps = sottoProfilo(S.p, m0, m1);
+  S.fascia = creaFascia(sub, ps, esagerazione, bearing);
+  const g = S.fascia.guide(), t = S.fascia.tacchetti();
+  imposta('f-linea', FC(S.fascia.lineaQuota()));
+  imposta('f-guide', FC(g.linee)); imposta('f-guide-et', FC(g.etichette));
+  imposta('f-tacc', FC(t.linee)); imposta('f-tacc-et', FC(t.etichette)); imposta('f-tacc-guida', FC(t.filetti)); imposta('f-tacc-pt', FC(t.punti || []));
+  imposta('f-pannello', FC([S.fascia.pannello()])); imposta('f-base', FC([S.fascia.base()]));
+  S.da = vis ? vis[0] : m0; S.a = vis ? vis[1] : m1;
+  scalaFascia();
+  aggiorna();
+}
+
+// Testi, maniglie e pallini della fascia in scala con il pannello: larghezza in pixel = metri della fascia / metri per pixel (a zoom z: 61680 / 2^z a Palermo).
+// Ogni dimensione e' una frazione di quella larghezza, con un minimo perche' resti leggibile.
+function scalaFascia() {
+  if (!S || !S.fascia || modo3d || !map.getLayer('f-titolo')) return;
+  const w = S.fascia.lunghezza_m * 2 ** map.getZoom() / 61680;
+  const t = (id, v) => map.setLayoutProperty(id, 'text-size', v), c = (id, r, st) => { map.setPaintProperty(id, 'circle-radius', r); map.setPaintProperty(id, 'circle-stroke-width', st); };
+  t('f-titolo', Math.max(10, 0.017 * w)); t('f-guide-et', Math.max(8, 0.0135 * w)); t('f-tacc-et', Math.max(8, 0.0135 * w));
+  const r = Math.min(Math.max(3.5, 0.0065 * w), 9);
+  c('maniglie', r, Math.max(1.5, r * 0.3)); c('f-tacc-pt', Math.max(2, 0.0035 * w), Math.max(1, 0.0035 * w * 0.45));
+}
+
+// Ridisegna tutto cio che dipende dal tratto scelto [da, a] (distanze assolute).
+function aggiorna() {
+  const { p, P, fascia, lung, off } = S;
+  const lo = Math.min(S.da, S.a), hi = Math.max(S.da, S.a);
+  const st = statisticheTratto(p, lo, hi);
+  scheda?.verso(fascia.invertita);
+  scheda?.tratto(st, lo, hi);
+  const { dentro, fuori } = fascia.aree(lo - off, hi - off);
+  imposta('f-dentro', FC(dentro)); imposta('f-fuori', FC(fuori));
+  imposta('f-coll', FC(fascia.collegamenti(S.da - off, S.a - off)));
+  imposta('f-pend', FC(fascia.pendenze(lo - off, hi - off)));
+  imposta('maniglie', FC([S.da, S.a].map((m, i) => ({ type: 'Feature', properties: { quale: i },
+    geometry: { type: 'Point', coordinates: modo3d ? percorsoPuntoA(P, m) : fascia.punto(m - off, null) } }))));
+  imposta('tratto', { type: 'Feature', properties: {}, geometry: unaLinea(percorsoSotto(P, lo, hi).parti) });
+  const km = st.lunghezza_m >= 1000 ? `${fmt(st.lunghezza_m / 1000, 1)} km` : `${fmt(st.lunghezza_m)} m`;
+  const stat = `${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m  ·  pend. media ${fmt(st.pend_media_pct, 1)}%  ·  altezze ×${fmt(fascia.esagerazione, 1)}${fascia.esagerazione === 1 ? ' (scala reale)' : ''}`;
+  imposta('f-titolo', FC([fascia.titolo(`${S.nome}\n${stat}`, { nome: S.nome, stat })]));
+  if (modo3d) aggiornaTenda(lo, hi);
+}
+
+// La tenda e' un grafico appoggiato al terreno: altezza = quota sopra il punto piu' basso della via (+ margine), come la fascia 2D.
+// (Non puo' arrivare alla quota assoluta: il profilo di una strada coincide col terreno e il muro sparirebbe.)
+function aggiornaTenda(lo, hi) {
+  if (!S) { imposta('tenda', VUOTO); imposta('tenda-et', VUOTO); return; }
+  if (!S.tenda) S.tenda = creaTenda(S.P, S.p, { modo: 'quota', passo_m: 1 });
+  imposta('tenda-et', FC(etichetteTenda(S.P, S.p)));
+  imposta('tenda', FC(S.tenda.map(f => ({ ...f, properties: { ...f.properties, dentro: f.properties.a > lo && f.properties.da < hi ? 1 : 0 } }))));
+}
+
+// Tratto di via visibile nella mappa: la fascia lo segue quando si sposta o si zooma.
+function finestraVisibile() {
+  // Zona centrale dello schermo (70%): il tratto in chiaro sta li', il resto della fascia resta tenue e compare con il pan.
+  // Si ragiona in pixel (map.project) e non sui bounds, che con la mappa ruotata sono il rettangolo nord-sud che contiene la vista.
+  const cont = map.getContainer(), W = cont.clientWidth, H = cont.clientHeight;
+  const dentro = c => { const q = map.project(c); return q.x >= 0.15 * W && q.x <= 0.85 * W && q.y >= 0.15 * H && q.y <= 0.85 * H; };
+  const N = Math.min(Math.max(Math.ceil(S.lung / 10), 2), 4000), passo = S.lung / N;
+  let corrente = null, migliore = null;
+  for (let i = 0; i <= N; i++) {
+    const m = i * passo;
+    if (dentro(percorsoPuntoA(S.P, m))) { if (!corrente) corrente = { i0: i, i1: i }; else corrente.i1 = i; }
+    else if (corrente) { if (!migliore || corrente.i1 - corrente.i0 > migliore.i1 - migliore.i0) migliore = corrente; corrente = null; }
+  }
+  if (corrente && (!migliore || corrente.i1 - corrente.i0 > migliore.i1 - migliore.i0)) migliore = corrente;
+  if (!migliore) return null;
+  let m0 = Math.max(0, (migliore.i0 - 1) * passo), m1 = Math.min(S.lung, (migliore.i1 + 1) * passo);   // fino al bordo della vista
+  const minimo = Math.min(60, S.lung);
+  if (m1 - m0 < minimo) { const c = (m0 + m1) / 2; m0 = Math.max(0, c - minimo / 2); m1 = Math.min(S.lung, m0 + minimo); m0 = Math.max(0, m1 - minimo); }
+  return [m0, m1];
+}
+let attesaFinestra = 0;
+function seguiLaMappa() {
+  if (!S || !S.fascia || modo3d || trascinando !== null) return;
+  const f = finestraVisibile();
+  if (!f) return;
+  const span = f[1] - f[0], { m0, m1 } = S.fin;
+  // La fascia costruita ha ancora margine su entrambi i lati e lo zoom e' simile: basta spostare il tratto in chiaro, senza ridisegnare.
+  const margineOk = (m0 <= 0 || f[0] - m0 >= 0.1 * span) && (m1 >= S.lung || m1 - f[1] >= 0.1 * span);
+  const rapporto = span / (S.visCostruita || span);
+  if (margineOk && rapporto > 0.6 && rapporto < 1.6) {
+    if (Math.abs(f[0] - S.da) + Math.abs(f[1] - S.a) < Math.max(5, 0.01 * span)) return;
+    S.da = f[0]; S.a = f[1]; aggiorna();
+    return;
+  }
+  const mg = 0.4 * span;
+  costruisciFascia(Math.max(0, f[0] - mg), Math.min(S.lung, f[1] + mg), map.getBearing(), f);
+}
+
+const LAYER_FASCIA = ['f-pannello', 'f-pannello-bordo', 'f-pend-alone', 'f-pend', 'f-base', 'f-tacc-guida', 'f-fuori', 'f-dentro', 'f-guide', 'f-linea', 'f-tacc', 'f-tacc-pt', 'f-coll', 'f-guide-et', 'f-tacc-et', 'f-titolo', 'sonda-gl', 'sonda-gp', 'sonda-gt'];
+// Vista satellitare: l'ortofoto prende il posto del rilievo colorato (che, opaco al 85%, la coprirebbe).
+function attivaSatellite(on) {
+  satellite = on;
+  $('bsat').setAttribute('aria-pressed', String(on));
+  if (!map.getLayer('satellite')) return;
+  map.setLayoutProperty('satellite', 'visibility', on ? 'visible' : 'none');
+  aggiornaRilievo();
+}
+// Il rilievo colorato (DTM con ombre) si vede solo se acceso dall'interruttore in legenda e se non c'è l'ortofoto sotto.
+function aggiornaRilievo() {
+  if (map.getLayer('dem')) map.setLayoutProperty('dem', 'visibility', rilievoOn && !satellite ? 'visible' : 'none');
+}
+function attivaRilievoColorato(on) {
+  rilievoOn = on;
+  $('brilievo').setAttribute('aria-pressed', String(on));
+  aggiornaRilievo();
+}
+// Aree pedonali e piazze (poligoni OSM): sotto le strade; il pulsante in barra le accende e spegne.
+const LAYER_AREE = ['aree-ped-fill', 'aree-ped-linea', 'aree-ped-et'];
+function attivaAree(on) {
+  areeOn = on;
+  $('baree').setAttribute('aria-pressed', String(on));
+  $('mostra-aree').checked = on;
+  for (const id of LAYER_AREE) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+}
+const mq = n => `${Math.round(n).toLocaleString('it-IT')} m²`;
+function schedaArea(p, lngLat) {
+  const box = document.createElement('div');
+  const t = document.createElement('strong'); t.textContent = p.nome || (p.origine === 'pedonale' ? 'Area pedonale senza nome' : 'Piazza senza nome'); box.append(t);
+  const riga = txt => { const d = document.createElement('div'); d.textContent = txt; box.append(d); };
+  riga(`${p.origine === 'pedonale' ? 'Area pedonale' : 'Piazza'} · ${mq(p.mq_osm)} (misurata sulla mappa OSM)`);
+  const anni = typeof p.anni === 'string' ? JSON.parse(p.anni) : p.anni;
+  const atti = typeof p.atti === 'string' ? JSON.parse(p.atti) : p.atti;
+  if (anni?.length) {
+    riga(`Elenco comunale delle aree pedonali: istituita nel ${anni.join(' e ')}, ${mq(p.mq_comune)} dichiarati.`);
+    if (atti?.length) riga(atti.join(' · '));
+  } else riga('Non compare nell’elenco comunale delle aree pedonali (aggiornato al 2016).');
+  popupArea?.remove();
+  popupArea = new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(lngLat).setDOMContent(box).addTo(map);
+}
+let popupArea = null;
+function attiva3D(on) {
+  modo3d = on;
+  $('b3d').setAttribute('aria-pressed', String(on)); 
+  for (const id of LAYER_FASCIA) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
+  map.setLayoutProperty('tenda', 'visibility', on ? 'visible' : 'none');
+  map.setLayoutProperty('tenda-et', 'visibility', on ? 'visible' : 'none');
+  if (on) {
+    map.setTerrain({ source: 'terreno', exaggeration: esagerazione });
+    map.setMaxPitch(75);
+    map.setPaintProperty('tenda', 'fill-extrusion-height', ['*', ['get', 'h'], esagerazione]);
+    if (S && S.fascia) { S.da = 0; S.a = S.lung; aggiorna(); fitPercorso(); }   // in 3D tenda e tratto valgono per l'intera via
+    map.easeTo({ pitch: 60, bearing: map.getBearing() || -20, duration: 1200 });
+  } else {
+    map.setTerrain(null);
+    imposta('tenda', VUOTO); imposta('tenda-et', VUOTO);
+    if (!S || !S.fascia) map.easeTo({ pitch: 0, bearing: 0, duration: 900 });
+    if (S && S.fascia) {
+      const b = orientaFascia();                   // la fascia riparte dalla via intera, ruotata per leggersi, poi segue la mappa
+      setTimeout(() => { const [[x0, y0], [x1, y1]] = S.fascia.limiti(); map.fitBounds([[x0, y0], [x1, y1]], { padding: margini(), maxZoom: 17, pitch: 0, bearing: b }); }, 950);
+    }
+  }
+}
+// Costruisce la fascia dell'intera via e restituisce la rotazione della mappa che la rende orizzontale (grafico e testi leggibili).
+function orientaFascia() {
+  costruisciFascia(0, S.lung, 0);
+  const b = S.fascia.bearing;
+  costruisciFascia(0, S.lung, b);
+  return b;
+}
+function fitPercorso() {
+  const b = new maplibregl.LngLatBounds();
+  percorsoPunti(S.P).forEach(c => b.extend(c));
+  map.fitBounds(b, { padding: { ...margini(), top: 90 }, maxZoom: 16, pitch: 60 });
+}
+
+function sondaA(m) {
+  scheda?.cursore(m);
+  const svuota = () => { imposta('sonda', VUOTO); imposta('sonda-g', VUOTO); imposta('sonda-gl', VUOTO); };
+  if (!S || m == null) { svuota(); return; }
+  const q = quotaA(S.p, m);
+  if (q == null) { svuota(); return; }
+  const testo = `${fmt(q, 1)} m · ${fmt(m)} m`;
+  imposta('sonda', { type: 'Feature', properties: { testo }, geometry: { type: 'Point', coordinates: percorsoPuntoA(S.P, m) } });
+  // stessa lettura sul grafico: punto sulla curva, filo verticale fino all'asse, quota e distanza
+  if (S.fascia && !modo3d && m >= S.off && m <= S.fin.m1) {
+    const x = m - S.off, alto = S.fascia.punto(x, q), basso = S.fascia.punto(x, null);
+    imposta('sonda-g', { type: 'Feature', properties: { testo }, geometry: { type: 'Point', coordinates: alto } });
+    imposta('sonda-gl', { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [basso, alto] } });
+  } else { imposta('sonda-g', VUOTO); imposta('sonda-gl', VUOTO); }
+}
+
+async function seleziona(id) {
+  const v = perId.get(id), f = feat.get(id);
+  if (!f) return;
+  correnteId = id; S = null;
+  map.setFilter('selezione', ['==', ['get', 'id'], id]);
+  const nome = v?.nome || v?.nome_odonimo || (f.properties.categoria === 'sentiero' ? 'Sentiero senza nome' : 'Strada senza nome');
+  for (const n of [...FONTI_FASCIA, 'maniglie', 'tratto', 'sonda', 'tenda', 'tenda-et']) imposta(n, VUOTO);
+  if (!v) { scheda.vuota('Tratto troppo corto per mostrare una scheda.'); return; }
+  scheda.vuota('Carico la scheda…');
+  let p;
+  try { p = await (await fetch(`data/profili/${id}.json`)).json(); }
+  catch { scheda.mostra({ v, p: null, territorio: territoriDati.vie[id], acc: schedaVia(accDati, id), inc: incidentiVia(incDati, id) }); return; }
+  if (correnteId !== id) return;
+  const g = f.geometry, parti = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
+  const np = f.properties.np ?? parti.length;                 // le prime np parti formano il grafico, le altre sono solo disegnate
+  scheda.mostra({ v, p, ind: indicatoriVia(p, parti.slice(0, np)), cicl: ciclabilita(p), barr: barrierePendenza(p), acc: schedaVia(accDati, id), inc: incidentiVia(incDati, id), territorio: territoriDati.vie[id], ambito: () => (S ? ambito() : [0, 1]) });
+  const lung = p.d[p.d.length - 1] || 1;
+  S = { id, nome, p, P: creaPercorso(parti.slice(0, np), p.pezzi), lung, fin: null, off: 0, fascia: null, da: 0, a: lung };
+  if (!p.segmenti.length) return;
+  if (modo3d) { costruisciFascia(0, lung); fitPercorso(); return; }
+  const b = orientaFascia();
+  const [[x0, y0], [x1, y1]] = S.fascia.limiti();
+  map.fitBounds([[x0, y0], [x1, y1]], { padding: margini(), maxZoom: 17, bearing: b });
+}
+
+// Reset della ricerca: toglie la via scelta, il profilo, il civico e svuota la scheda.
+function azzeraSelezione() {
+  correnteId = null; S = null;
+  popupCivico?.remove(); popupCivico = null;
+  if (map?.getLayer('selezione')) map.setFilter('selezione', ['==', ['get', 'id'], '']);
+  for (const n of [...FONTI_FASCIA, 'maniglie', 'tratto', 'sonda', 'tenda', 'tenda-et']) imposta(n, VUOTO);
+  scheda.vuota();
+}
+
+function vaiA(id) {
+  const f = feat.get(id); if (!f) return;
+  const b = new maplibregl.LngLatBounds();
+  tuttiPunti(f.geometry).forEach(c => b.extend(c));
+  map.fitBounds(b, { padding: 60, maxZoom: 17 });
+  seleziona(id);
+}
+
+// Il civico scelto nella ricerca: la mappa ci arriva da vicino e un cerchio lo segna.
+let popupCivico = null;
+function vaiAlCivico(c) {
+  popupCivico?.remove();
+  map.flyTo({ center: [c.lon, c.lat], zoom: Math.max(map.getZoom(), 18), essential: true });
+  const box = document.createElement('div');
+  const t = document.createElement('strong'); t.textContent = `${c.via} ${c.n}`; box.append(t);
+  const d = document.createElement('div'); d.textContent = [c.quartiere, c.upl].filter(Boolean).join(' · ') || 'Posizione indicativa (ANNCSU)'; box.append(d);
+  popupCivico = new maplibregl.Popup({ maxWidth: '260px' }).setLngLat([c.lon, c.lat]).setDOMContent(box).addTo(map);
+}
+
+function maniglie() {
+  const inizia = e => { if (!S || !S.fascia) return; e.preventDefault(); trascinando = e.features[0].properties.quale; map.dragPan.disable(); map.getCanvas().style.cursor = 'grabbing'; };
+  const muovi = e => {
+    if (trascinando === null || !S) return;
+    const pt = [e.lngLat.lng, e.lngLat.lat];
+    const m = modo3d ? percorsoProietta(S.P, pt).m : S.off + S.fascia.distanzaDa(pt);
+    if (trascinando === 0) S.da = m; else S.a = m;
+    aggiorna();
+  };
+  const fine = () => { if (trascinando === null) return; trascinando = null; map.dragPan.enable(); map.getCanvas().style.cursor = ''; };
+  map.on('zoom', scalaFascia);
+  map.on('mousedown', 'maniglie', inizia); map.on('touchstart', 'maniglie', inizia);
+  map.on('mousemove', muovi); map.on('touchmove', muovi);
+  map.on('mouseup', fine); map.on('touchend', fine); map.on('touchcancel', fine);
+  // Rilascio fuori dalla mappa (pannelli, bordo finestra) o perdita del focus: senza questi, dragPan restava spento e la fascia non seguiva più la vista.
+  window.addEventListener('mouseup', fine); window.addEventListener('touchend', fine); window.addEventListener('touchcancel', fine); window.addEventListener('blur', fine);
+  map.on('mouseenter', 'maniglie', () => { if (trascinando === null) map.getCanvas().style.cursor = 'grab'; });
+  map.on('mouseleave', 'maniglie', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
+  // sonda: passando sulla fascia
+  map.on('mousemove', ['f-pannello', 'f-dentro', 'f-fuori'], e => { if (S && S.fascia && trascinando === null) sondaA(S.off + S.fascia.distanzaDa([e.lngLat.lng, e.lngLat.lat])); });
+  map.on('mouseleave', ['f-pannello', 'f-dentro', 'f-fuori'], () => sondaA(null));
+  map.on('mousemove', 'tenda', e => { if (S && trascinando === null && e.features[0]) sondaA((e.features[0].properties.da + e.features[0].properties.a) / 2); });
+  map.on('mouseleave', 'tenda', () => sondaA(null));
+  $('esag-r').addEventListener('input', e => {
+    esagerazione = +e.target.value; $('esag-v').textContent = `×${esagerazione}`;
+    if (!modo3d && S && S.fin) { const { da, a } = S; costruisciFascia(S.fin.m0, S.fin.m1); S.da = da; S.a = a; aggiorna(); }
+    if (modo3d) { map.setTerrain({ source: 'terreno', exaggeration: esagerazione }); map.setPaintProperty('tenda', 'fill-extrusion-height', ['*', ['get', 'h'], esagerazione]); }
+  });
+  // la fascia segue la mappa mentre la si sposta e al termine del movimento
+  map.on('move', () => { const t = Date.now(); if (t - attesaFinestra > 200) { attesaFinestra = t; seguiLaMappa(); } });
+  map.on('moveend', seguiLaMappa);
+}
+
+// Territorio scelto (il più specifico) in mappa; vie fuori filtro smorzate, mai nascoste.
+const SMORZATA = 0.12;
+let ultimoTerritorio = '', ultimaFirma = null;
+// Live Zoom (come in terremoti-italia): a ogni cambio di filtro la mappa si adatta alle vie rimaste. Acceso se mai scelto.
+const CHIAVE_LIVE_ZOOM = 'analisi-strade-live-zoom';
+let liveZoom = (() => { try { return localStorage.getItem(CHIAVE_LIVE_ZOOM) !== '0'; } catch { return true; } })();
+function riquadroVie(ids) {
+  const b = new maplibregl.LngLatBounds();
+  const visita = c => typeof c[0] === 'number' ? b.extend(c) : c.forEach(visita);
+  for (const id of ids) { const g = feat.get(id)?.geometry; if (g?.coordinates) visita(g.coordinates); }
+  return b.isEmpty() ? null : b;
+}
+function applicaFiltri() {
+  if (!map || !map.getLayer('strade')) return;
+  const attive = filtri.vieAttive(['via']);
+  const dentro = attive ? ['in', ['get', 'id'], ['literal', [...attive]]] : null;
+  map.setPaintProperty('strade', 'line-opacity', dentro ? ['case', dentro, 0.85, SMORZATA] : 0.85);
+  map.setPaintProperty('sentieri', 'line-opacity', dentro ? ['case', dentro, 1, SMORZATA] : 1);
+  const liv = ['upl', 'quart', 'circ'].find(l => filtri.stato[l]), id = liv ? filtri.stato[liv] : '';
+  const { via, ...senzaVia } = filtri.stato, firma = JSON.stringify(senzaVia);
+  const f = ['all', ['==', ['get', 'livello'], liv || ''], ['==', ['get', 'id'], id]];
+  map.setFilter('territorio-fill', f); map.setFilter('territorio-linea', f);
+  if (liv && `${liv}/${id}` !== ultimoTerritorio) {
+    const g = territoriGeo.features.find(t => t.properties.livello === liv && t.properties.id === id);
+    const b = new maplibregl.LngLatBounds();
+    g.geometry.coordinates.flat(g.geometry.type === 'MultiPolygon' ? 2 : 1).forEach(c => b.extend(c));
+    map.fitBounds(b, { padding: margini(), maxZoom: 16 });
+  } else if (liveZoom && attive && attive.size && ultimaFirma !== null && firma !== ultimaFirma) {
+    const b = riquadroVie(attive);
+    if (b) map.fitBounds(b, { padding: margini(), maxZoom: 16 });
+  }
+  ultimaFirma = firma;
+  ultimoTerritorio = liv ? `${liv}/${id}` : '';
+}
+
+async function avvio() {
+  const [elenco, rete, territori, geo] = await Promise.all(['data/vie.json', 'data/rete.geojson', 'data/territori.json', 'data/territori.geojson'].map(u => fetch(u).then(r => r.json())));
+  territoriGeo = geo; territoriDati = territori;
+  accDati = await fetch('data/accessibilita.json').then(r => r.json()).catch(() => null);   // senza questo file la tab dice «non disponibili»
+  incDati = await fetch('data/incidenti.json').then(r => r.json()).catch(() => null);
+  resDati = await fetch('data/residenti_pendenza.json').then(r => r.json()).catch(() => null);
+  areeDati = await fetch('data/aree_pedonali.geojson').then(r => r.json()).catch(() => null);   // livello facoltativo
+  isoDati = await fetch('data/isocrone.json').then(r => r.json()).catch(() => null);
+  vie = elenco; vie.forEach(v => perId.set(v.id, v)); rete.features.forEach(f => feat.set(f.properties.id, f));
+  filtri = creaFiltri(territori, vie, TIPI);
+  ricerca = creaRicerca(filtri, { onCambio: applicaFiltri, vaiA, onReset: azzeraSelezione, civici: {
+    valido: t => !!separaCivico(t),
+    cerca: async t => trovaCivici(await leggiCivici(), t),
+    vaiA: vaiAlCivico } });
+  scheda = creaScheda($('tp-scheda'), { fmt, tipi: TIPI, onSonda: m => sondaA(m),
+    onCursore: (chiave, val) => { if (!S || !S.fascia) return; const [a0, a1] = ambito(); S[chiave] = a0 + (val / 1000) * (a1 - a0); aggiorna(); },
+    onMisura: () => misura.apri(), onMappa: m => {
+    if (m.territorio) { filtri.imposta(...m.territorio); ricerca.aggiorna(); } else if (m.via) vaiA(m.via);
+  } });
+  scheda.vuota();
+  pannello = creaPannello({ area: $('area'), mappaWrap: $('mappa-wrap'), linguetta: $('linguetta'), grip: $('dx-grip'), chiudi: $('dx-chiudi'),
+    onCambio: () => map?.resize() });
+  const info = creaFonti();
+  tabAcc = creaTabAccessibilita($('tp-accessibilita'), { dati: accDati, residenti: resDati, nomeVia: id => perId.get(id)?.nome,
+    onTerritorio: (liv, id) => { filtri.imposta(liv, id); ricerca.aggiorna(); }, onVia: id => { vaiA(id); misura.tab('scheda'); } });
+  tabIso = creaTabIsocrone($('tp-isocrone'), { dati: isoDati, onTerritorio: (liv, id) => { filtri.imposta(liv, id); ricerca.aggiorna(); }, onMappa: o => mappaIso?.mostra(o), onLegenda: n => { const b = $('leg-iso'); b.replaceChildren(...(n ? [n] : [])); b.hidden = !n; $('leg-pend').hidden = !!n; } });
+  // Le vie più pericolose si evidenziano in mappa solo mentre la tab «Incidenti» è aperta; gli incidenti non sono mai disegnati.
+  tabInc = creaTabIncidenti($('tp-incidenti'), { dati: incDati, onVia: id => { vaiA(id); },
+    onMappa: ids => { if (map?.getLayer('pericolose')) { map.setFilter('pericolose', ['in', ['get', 'id'], ['literal', ids || []]]); map.setLayoutProperty('pericolose', 'visibility', ids ? 'visible' : 'none'); } else daEvidenziare = ids; } });
+  tabPerc = creaTabPercorso($('tp-percorso'), { onMappa: o => mappaPerc?.imposta(o), onSonda: p => mappaPerc?.sonda(p), onAttesa: b => mappaPerc?.inAttesa(b), onAdatta: l => mappaPerc?.adatta(l, () => ({ ...margini(), left: innerWidth > 640 ? 340 : 70 })) });   // a sinistra c'è la legenda: il percorso non ci finisce sotto
+  tabRag = creaTabRaggio($('tp-raggio'), { onColori: c => mappaRag?.colori(c), onRilascia: (x, y) => { const r = map.getCanvas().getBoundingClientRect(), t = document.elementFromPoint(x, y); if (t === map.getCanvas() || t?.closest('.maplibregl-marker')) tabRag.clic(map.unproject([x - r.left, y - r.top])); }, onMappa: o => mappaRag?.imposta(o), onAttesa: b => mappaRag?.inAttesa(b), onAdatta: fc => { const b = new maplibregl.LngLatBounds(); fc.features.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c))); map.fitBounds(b, { padding: { ...margini(), left: innerWidth > 640 ? 340 : 70 }, maxZoom: 17 }); } });
+  misura = creaMisura('', { onApri: () => pannello.imposta(true), onTab: id => { if (id === 'accessibilita') tabAcc.mostra(); if (id === 'incidenti') tabInc.mostra(); else tabInc.nascondi(); if (id === 'isocrone') tabIso.mostra(); else { tabIso.nascondi(); mappaIso?.nascondi(); } if (id === 'percorso') { mappaPerc?.mostra(); tabPerc.mostra(); } else { tabPerc.nascondi(); mappaPerc?.nascondi(); } if (id === 'raggio') { mappaRag?.mostra(); tabRag.mostra(); } else { tabRag.nascondi(); mappaRag?.nascondi(); } } });
+  map = new maplibregl.Map({
+    container: 'mappa', hash: true, bounds: VISTA_BASE.bbox, fitBoundsOptions: { padding: paddingHome() }, maxBounds: LIMITE, maxZoom: 19, attributionControl: { compact: true },
+    style: 'https://tiles.openfreemap.org/styles/positron',
+  });
+  map.addControl(creaBarraMappa(map, VISTA_BASE, info), 'top-right');
+  // Tasto destro sulla mappa = reset, ma solo se non è un trascinamento (col destro si ruota la mappa).
+  let giu = null;
+  map.getCanvas().addEventListener('mousedown', e => { if (e.button === 2) giu = [e.clientX, e.clientY]; });
+  map.on('contextmenu', e => {
+    const o = e.originalEvent; o.preventDefault();
+    if (giu && Math.hypot(o.clientX - giu[0], o.clientY - giu[1]) > 4) return;
+    ricerca?.azzera();
+  });
+  map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-right');
+  const posMouse = document.createElement('div');
+  posMouse.className = 'pos-mouse maplibregl-ctrl';
+  posMouse.textContent = 'Lat — · Lon —';
+  map.addControl({ onAdd: () => posMouse, onRemove: () => posMouse.remove() }, 'bottom-right');
+  // Da tablet in su le coordinate stanno a destra della legenda (stesso fondo); su telefono restano nel gruppo in basso a destra.
+  const legenda = document.querySelector('.legenda'), ctrlDx = posMouse.parentElement, largo = matchMedia('(min-width:641px)');
+  const sistemaCoord = () => {
+    if (largo.matches) { legenda.after(posMouse); posMouse.classList.add('pos-legenda'); }
+    else { posMouse.classList.remove('pos-legenda'); ctrlDx.prepend(posMouse); }
+    posMouse.style.removeProperty('left');
+    if (largo.matches) { posMouse.style.left = `${legenda.offsetLeft + legenda.offsetWidth + 8}px`; posMouse.style.bottom = getComputedStyle(legenda).bottom; }
+  };
+  sistemaCoord(); largo.addEventListener('change', sistemaCoord);
+  new ResizeObserver(() => { if (largo.matches) sistemaCoord(); }).observe(legenda);
+  const logo = document.createElement('a');
+  logo.className = 'logo-ods maplibregl-ctrl';
+  logo.href = 'https://opendatasicilia.it/'; logo.target = '_blank'; logo.rel = 'noopener'; logo.title = 'OpenDataSicilia';
+  logo.innerHTML = '<img src="img/opendatasicilia.png" alt="OpenDataSicilia" height="80">';
+  map.addControl({ onAdd: () => logo, onRemove: () => logo.remove() }, 'bottom-right');
+  map.on('mousemove', e => { posMouse.textContent = `Lat ${e.lngLat.lat.toFixed(5)} · Lon ${e.lngLat.lng.toFixed(5)}`; });
+  map.on('mouseout', () => { posMouse.textContent = 'Lat — · Lon —'; });
+  map.on('load', () => {
+    // Crediti della mappa chiusi di default (si aprono dal pulsante «i»).
+    const attr = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
+    attr?.removeAttribute('open'); attr?.classList.remove('maplibregl-compact-show');
+    const prima = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
+    map.addSource('rete', { type: 'geojson', data: rete });
+    for (const n of ['f-dentro', 'f-fuori', 'f-linea', 'f-guide', 'f-guide-et', 'f-tacc', 'f-tacc-et', 'f-tacc-pt', 'f-titolo', 'f-coll', 'maniglie', 'tratto', 'sonda', 'sonda-g', 'sonda-gl', 'tenda', 'tenda-et', 'f-pannello', 'f-base', 'f-tacc-guida', 'f-pend'])
+      map.addSource(n, { type: 'geojson', data: VUOTO });
+    const base = new URL('.', location.href).href;
+    const BB = [13.2424, 38.0502, 13.4527, 38.2247];
+    map.addSource('terreno', { type: 'raster-dem', tiles: [`${base}tiles/terrain/{z}/{x}/{y}.png`], encoding: 'terrarium', tileSize: 256,
+      minzoom: 8, maxzoom: 15, bounds: BB });
+    // rilievo colorato con le ombre: gli stessi tile dell'app dtm_v13_app (schema TMS)
+    map.addSource('dem', { type: 'raster', tiles: [`${base}tiles/dem/{z}/{x}/{y}.png`], tileSize: 256, scheme: 'tms',
+      minzoom: 8, maxzoom: 15, bounds: BB, attribution: 'DTM: HR-DTM-5m, Panza et al. 2026 (CC BY 4.0)' });
+    map.addSource('ortofoto', { type: 'raster', tileSize: 256, maxzoom: 19,
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      attribution: 'Immagini © Esri, Maxar, Earthstar Geographics' });
+    const colore = ['match', ['get', 'classe'], 'agevole', COLORI.agevole, 'impegnativa', COLORI.impegnativa,
+      'difficile', COLORI.difficile, 'non accessibile', COLORI['non accessibile'], COLORI.nd];
+    const larg = ['interpolate', ['linear'], ['zoom'], 10, 0.6, 14, 1.8, 18, 5];
+    map.addLayer({ id: 'dem', type: 'raster', source: 'dem', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } }, prima);
+    map.addLayer({ id: 'satellite', type: 'raster', source: 'ortofoto', layout: { visibility: satellite ? 'visible' : 'none' }, paint: { 'raster-fade-duration': 0 } }, 'dem');
+    aggiornaRilievo();
+    map.addSource('territori', { type: 'geojson', data: territoriGeo });
+    map.addLayer({ id: 'territorio-fill', type: 'fill', source: 'territori', filter: ['==', ['get', 'id'], ''],
+      paint: { 'fill-color': '#1f6f8b', 'fill-opacity': 0.07 } }, prima);
+    map.addLayer({ id: 'territorio-linea', type: 'line', source: 'territori', filter: ['==', ['get', 'id'], ''],
+      paint: { 'line-color': '#1f6f8b', 'line-width': 2.4, 'line-dasharray': [3, 2] } }, prima);
+    map.addSource('aree-ped', { type: 'geojson', data: areeDati || VUOTO });
+    map.addLayer({ id: 'aree-ped-fill', type: 'fill', source: 'aree-ped', layout: { visibility: 'none' }, paint: { 'fill-color': '#d9a441', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.35, 17, 0.5] } }, prima);
+    map.addLayer({ id: 'aree-ped-linea', type: 'line', source: 'aree-ped', layout: { visibility: 'none' }, paint: { 'line-color': '#a8741a', 'line-width': 1, 'line-opacity': 0.8 } }, prima);
+    map.addLayer({ id: 'aree-ped-et', type: 'symbol', source: 'aree-ped', minzoom: 16, layout: { visibility: 'none', 'text-field': ['get', 'nome'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-max-width': 8 },
+      paint: { 'text-color': '#6b4a0e', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
+    map.addLayer({ id: 'strade', type: 'line', source: 'rete', filter: ['==', ['get', 'categoria'], 'strada'],
+      paint: { 'line-color': colore, 'line-width': larg, 'line-opacity': 0.85 } }, prima);
+    map.addLayer({ id: 'sentieri', type: 'line', source: 'rete', filter: ['==', ['get', 'categoria'], 'sentiero'],
+      paint: { 'line-color': colore, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 14, 2.4, 18, 5], 'line-dasharray': [2, 1.5], 'line-opacity': 0.95 } }, prima);
+    map.addLayer({ id: 'selezione', type: 'line', source: 'rete', filter: ['==', ['get', 'id'], ''],
+      paint: { 'line-color': '#1d2330', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 18, 9], 'line-opacity': 0.35 } }, 'strade');
+    map.addLayer({ id: 'f-pannello', type: 'fill', source: 'f-pannello', paint: { 'fill-color': '#f6f8fc', 'fill-opacity': 0.94 } }, prima);
+    map.addLayer({ id: 'f-pannello-bordo', type: 'line', source: 'f-pannello', layout: { 'line-join': 'round' }, paint: { 'line-color': '#7a1f94', 'line-width': 1.2, 'line-opacity': 0.35 } }, prima);
+    map.addLayer({ id: 'f-guide', type: 'line', source: 'f-guide', paint: { 'line-color': '#8a90a3', 'line-width': 0.8, 'line-opacity': 0.55, 'line-dasharray': [3, 3] } }, prima);
+    map.addLayer({ id: 'f-fuori', type: 'fill', source: 'f-fuori', paint: { 'fill-color': '#c9a3d8', 'fill-opacity': 0.4 } }, prima);
+    map.addLayer({ id: 'f-dentro', type: 'fill', source: 'f-dentro', paint: { 'fill-color': '#9a2fb0', 'fill-opacity': 0.55 } }, prima);
+    map.addLayer({ id: 'f-linea', type: 'line', source: 'f-linea', layout: { 'line-join': 'round' }, paint: { 'line-color': '#5b1673', 'line-width': 1, 'line-opacity': 0.6 } }, prima);
+    // cresta colorata per pendenza (stesse classi e colori delle strade in mappa), con alone bianco per staccarla dal riempimento
+    map.addLayer({ id: 'f-pend-alone', type: 'line', source: 'f-pend', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6.5, 'line-opacity': ['case', ['==', ['get', 'dentro'], 1], 0.95, 0.5] } }, prima);
+    map.addLayer({ id: 'f-pend', type: 'line', source: 'f-pend', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
+      'line-color': ['step', ['get', 'pend'], COLORI.agevole, 5.0001, COLORI.impegnativa, 8.0001, COLORI.difficile, 12.0001, COLORI['non accessibile']],
+      'line-width': 4, 'line-opacity': ['case', ['==', ['get', 'dentro'], 1], 1, 0.55] } }, prima);
+    map.addLayer({ id: 'f-base', type: 'line', source: 'f-base', paint: { 'line-color': '#b8955a', 'line-width': 2.2 } }, prima);
+    map.addLayer({ id: 'f-tacc-guida', type: 'line', source: 'f-tacc-guida', paint: { 'line-color': '#6b7080', 'line-width': 0.8, 'line-opacity': 0.75 } }, prima);
+    map.addLayer({ id: 'f-tacc-pt', type: 'circle', source: 'f-tacc-pt', paint: { 'circle-radius': 3.5, 'circle-color': '#fff', 'circle-stroke-color': '#5b1673', 'circle-stroke-width': 1.6 } }, prima);
+    map.addLayer({ id: 'f-tacc', type: 'line', source: 'f-tacc', paint: { 'line-color': '#1d2330', 'line-width': 1.4 } }, prima);
+    map.addLayer({ id: 'f-coll', type: 'line', source: 'f-coll', layout: { 'line-cap': 'round' },
+      paint: { 'line-color': '#1d2330', 'line-width': 1.8, 'line-dasharray': [0.1, 2] } }, prima);
+    map.addLayer({ id: 'tratto', type: 'line', source: 'tratto',
+      paint: { 'line-color': '#1f6f8b', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 18, 8] } }, prima);
+    map.addLayer({ id: 'pericolose', type: 'line', source: 'rete', filter: ['in', ['get', 'id'], ['literal', daEvidenziare || []]], layout: { visibility: daEvidenziare ? 'visible' : 'none' },
+      paint: { 'line-color': '#b3261e', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 5, 18, 12], 'line-opacity': 0.9 } }, prima);
+    map.addLayer({ id: 'bersaglio', type: 'line', source: 'rete', paint: { 'line-width': 16, 'line-opacity': 0 } }, prima);
+    const testo = (id, src, extra = {}, paint = {}) => map.addLayer({ id, type: 'symbol', source: src,
+      layout: { 'text-field': ['get', 'testo'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-allow-overlap': true, ...extra },
+      paint: { 'text-color': '#1d2330', 'text-halo-color': '#fff', 'text-halo-width': 1.6, ...paint } });
+    testo('f-guide-et', 'f-guide-et', { 'text-anchor': ['get', 'ancora'], 'text-offset': [0, 0], 'text-rotate': ['get', 'ang'], 'text-rotation-alignment': 'map', 'text-pitch-alignment': 'viewport', 'text-size': 12 });
+    testo('f-tacc-et', 'f-tacc-et', { 'text-anchor': 'top', 'text-offset': [0, 0.25], 'text-size': 12, 'text-rotate': ['get', 'ang'], 'text-rotation-alignment': 'map', 'text-pitch-alignment': 'viewport' });
+    testo('f-titolo', 'f-titolo', { 'text-field': ['format', ['get', 'nome'], { 'font-scale': 1.15, 'text-font': ['literal', ['Noto Sans Bold']], 'text-color': '#2a1236' }, '\n', {}, ['get', 'stat'], { 'font-scale': 0.78, 'text-color': '#5a6275' }],
+      'text-size': 12, 'text-font': ['Noto Sans Regular'], 'text-max-width': 40, 'text-justify': 'center', 'text-line-height': 1.45, 'text-rotate': ['get', 'ang'], 'text-rotation-alignment': 'map', 'text-pitch-alignment': 'viewport' });
+    // la fascia sta sopra anche ai nomi delle vie della mappa base, che altrimenti si leggono attraverso il pannello
+    for (const id of ['f-pannello', 'f-pannello-bordo', 'f-guide', 'f-fuori', 'f-dentro', 'f-linea', 'f-pend-alone', 'f-pend', 'f-base', 'f-tacc-guida', 'f-tacc', 'f-tacc-pt', 'f-coll']) map.moveLayer(id, 'f-guide-et');
+    map.addLayer({ id: 'tenda', type: 'fill-extrusion', source: 'tenda', layout: { visibility: 'none' }, paint: {
+      'fill-extrusion-color': ['case', ['==', ['get', 'dentro'], 1], '#6a3d9a', '#c3a6dc'],
+      'fill-extrusion-height': ['*', ['get', 'h'], esagerazione], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.85 } }, prima);
+    testo('tenda-et', 'tenda-et', { 'text-anchor': 'bottom', 'text-offset': [0, -1.8], 'text-size': 13, 'text-font': ['Noto Sans Bold'], visibility: 'none', 'text-pitch-alignment': 'viewport' });
+    map.addLayer({ id: 'maniglie', type: 'circle', source: 'maniglie',
+      paint: { 'circle-radius': 8, 'circle-color': '#fff', 'circle-stroke-color': '#1d2330', 'circle-stroke-width': 2.5 } });
+    map.addLayer({ id: 'sonda', type: 'circle', source: 'sonda',
+      paint: { 'circle-radius': 6, 'circle-color': '#1f6f8b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
+    map.addLayer({ id: 'sonda-gl', type: 'line', source: 'sonda-gl', paint: { 'line-color': '#1d2330', 'line-width': 1.2, 'line-dasharray': [2, 2] } });
+    map.addLayer({ id: 'sonda-gp', type: 'circle', source: 'sonda-g',
+      paint: { 'circle-radius': 4.5, 'circle-color': '#1f6f8b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+    testo('sonda-gt', 'sonda-g', { 'text-anchor': 'bottom', 'text-offset': [0, -0.9], 'text-size': 12, 'text-font': ['Noto Sans Bold'], 'text-pitch-alignment': 'viewport' });
+    testo('sonda-et', 'sonda', { 'text-anchor': 'bottom', 'text-offset': [0, -1], 'text-size': 12, 'text-font': ['Noto Sans Bold'] });
+    map.on('click', 'aree-ped-fill', e => {
+      if (trascinando !== null || mappaPerc?.cattura() || mappaRag?.cattura() || !areeOn || map.queryRenderedFeatures(e.point, { layers: ['bersaglio'] }).length) return;   // una strada sotto il dito vince
+      if (e.features[0]) schedaArea(e.features[0].properties, e.lngLat);
+    });
+    map.on('mouseenter', 'aree-ped-fill', () => { if (trascinando === null) map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'aree-ped-fill', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
+    map.on('click', 'bersaglio', e => { if (trascinando === null && !mappaPerc?.cattura() && !mappaRag?.cattura()) seleziona(e.features[0].properties.id); });
+    map.on('mouseenter', 'bersaglio', () => { if (trascinando === null) map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'bersaglio', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
+    mappaIso = creaMappaIsocrone(map, { prima, davanti: 'f-pannello' });
+    mappaPerc = creaMappaPercorso(map, { davanti: 'f-pannello', onClick: ll => tabPerc.clic(ll) });
+    mappaRag = creaMappaRaggio(map, { davanti: 'f-pannello', onClick: ll => tabRag.clic(ll), onSposta: (ll, fin) => tabRag.sposta(ll, fin) });
+    if (!$('tp-raggio').hidden) { mappaRag.mostra(); tabRag.mostra(); }
+    else if (new URLSearchParams(location.search).has('raggio')) { pannello.imposta(true); $('tab-raggio').click(); }      // link condiviso: apre il tab e ricalcola
+    if (!$('tp-percorso').hidden) { mappaPerc.mostra(); tabPerc.mostra(); }      // tab aperta prima della fine del caricamento della mappa
+    if (!$('tp-isocrone').hidden) tabIso.mostra();      // tab aperta prima della fine del caricamento della mappa
+    const lz = $('live-zoom');
+    lz.checked = liveZoom;
+    lz.addEventListener('change', () => { liveZoom = lz.checked; try { localStorage.setItem(CHIAVE_LIVE_ZOOM, liveZoom ? '1' : '0'); } catch { /* storage bloccato: vale la sessione */ } });
+    $('mostra-aree').addEventListener('change', e => attivaAree(e.target.checked));
+    creaCivici(map, { casella: $('mostra-civici'), prima: 'f-pannello' });  // i civici stanno sotto la fascia, che resta leggibile
+    maniglie();
+    applicaFiltri();
+    window.__pronto = true;
+  });
+  window.__app = { get S() { return S; }, get map() { return map; } };
+}
+avvio();
+
+// Vista iniziale e area massima visibile, le stesse del simulatore del traffico.
+// Vista iniziale = un riquadro (non un centro e uno zoom fissi): su schermo stretto lo zoom si adatta e la città ci sta tutta.
+const VISTA_BASE = { bbox: [[13.265, 38.075], [13.44, 38.195]] };
+// Area massima visibile: a ovest Terrasini, a est Casteldaccia, a sud Santa Cristina Gela, a nord un po' di mare. [ovest, sud] [est, nord]
+const LIMITE = [[13.04, 37.85], [13.58, 38.30]];
+const paddingHome = () => innerWidth <= 640 ? { top: 70, bottom: 150, left: 12, right: 12 } : { top: 40, bottom: 40, left: 40, right: 40 };
+
+// Barra comandi della mappa: pulsanti tondi in riga (vista iniziale, posizione, zoom, condividi, fonti, schermo intero).
+function creaBarraMappa(mappa, home, info) {
+  const ico = {
+    home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
+    gps: '<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>',
+    piu: '<path d="M12 5v14M5 12h14"/>', meno: '<path d="M5 12h14"/>',
+    cond: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    sat: '<path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5"/>',
+    aree: '<path d="M3 8l9-5 9 5v8l-9 5-9-5zM8 12h8"/>',
+    rilievo: '<path d="M2 20l6-11 4 6 3-4 7 9zM8 9l2 3"/>',
+    cubo: '<path d="M12 2l9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12L3 7"/>',
+    bussola: '<g class="ago"><path d="M12 2.5l6.5 18-6.5-4.5-6.5 4.5z" fill="currentColor"/></g>',
+    schermo: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  };
+  const el = document.createElement('div');
+  el.className = 'maplibregl-ctrl barra-mappa';
+  const voci = [
+    ['home', 'Torna alla vista iniziale', () => mappa.fitBounds(home.bbox, { padding: paddingHome(), bearing: 0, pitch: 0 })],
+    ['sat', 'Vista satellitare', () => attivaSatellite(!satellite)],
+    ['rilievo', 'Mostra o nascondi il rilievo colorato (solo carta di base)', () => attivaRilievoColorato(!rilievoOn)],
+    ['aree', 'Mostra o nascondi aree pedonali e piazze', () => attivaAree(!areeOn)],
+    ['bussola', 'Riporta il nord in alto', () => mappa.easeTo({ bearing: 0, pitch: modo3d ? mappa.getPitch() : 0 })],
+    ['cubo', 'Vista 3D', () => attiva3D(!modo3d)],
+    ['piu', 'Ingrandisci', () => mappa.zoomIn()],
+    ['meno', 'Riduci', () => mappa.zoomOut()],
+    ['gps', 'Vai alla mia posizione', () => navigator.geolocation?.getCurrentPosition(
+      p => mappa.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: Math.max(mappa.getZoom(), 15) }),
+      () => { b.gps.title = 'Posizione non disponibile'; })],
+    ['cond', 'Copia il link a questa vista', async () => {
+      try { await navigator.clipboard.writeText(location.href); b.cond.title = 'Link copiato'; } catch { prompt('Copia il link:', location.href); }
+      setTimeout(() => { b.cond.title = 'Copia il link a questa vista'; }, 2000);
+    }],
+    ['info', 'Guida, fonti e credits', () => info.apri('guida')],
+    ['schermo', 'Schermo intero', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()],
+  ];
+  const b = {};
+  for (const [k, t, f] of voci) {
+    const bt = document.createElement('button');
+    bt.type = 'button'; bt.title = t; if (k === 'cubo') bt.id = 'b3d'; if (k === 'sat') bt.id = 'bsat'; if (k === 'rilievo') bt.id = 'brilievo'; if (k === 'aree') bt.id = 'baree';
+    if (['cubo', 'sat', 'rilievo', 'aree'].includes(k)) bt.setAttribute('aria-pressed', k === 'rilievo' ? 'true' : 'false'); bt.setAttribute('aria-label', t);
+    bt.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
+    bt.addEventListener('click', f); el.append(bt); b[k] = bt;
+  }
+  const ago = b.bussola.querySelector('.ago');
+  const ruota = () => { ago.style.transformOrigin = '12px 12px'; ago.style.transform = `rotate(${-mappa.getBearing()}deg)`; };
+  mappa.on('rotate', ruota); ruota();
+  return { onAdd: () => el, onRemove: () => el.remove() };
+}

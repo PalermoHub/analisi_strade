@@ -1,0 +1,66 @@
+// Modale «Come è stato misurato»: legge data/misura.json (generato da scripts/build_misura.py) e costruisce testo e tabelle.
+const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
+
+// Tab «Come è stato misurato» del pannello destro (due tab: Scheda e Come è stato misurato).
+export function creaMisura(base = '', { onApri, onTab } = {}) {
+  const corpo = document.getElementById('tp-misura');
+  const tabs = [...document.querySelectorAll('.dx-testa [role=tab]')];
+  let caricato = false;
+
+  function tabella(t) {
+    const tb = el('table', 'misura-tab'), th = el('thead'), tr = el('tr');
+    for (const h of t.intestazioni) tr.append(el('th', '', h));
+    th.append(tr); tb.append(th);
+    const bd = el('tbody');
+    for (const r of t.righe) { const x = el('tr'); r.forEach((c, i) => x.append(el(i ? 'td' : 'th', '', c))); bd.append(x); }
+    tb.append(bd);
+    const w = el('div', 'misura-scorri'); w.append(tb); return w;
+  }
+
+  async function carica() {
+    if (caricato) return;
+    try {
+      const d = await (await fetch(`${base}data/misura.json`)).json();
+      corpo.replaceChildren(...d.sezioni.map((s, i) => {
+        const sez = el('section', i === 0 ? 'misura-stato' : 'misura-sez');
+        sez.append(el('h3', '', s.titolo));
+        for (const p of s.testo || []) sez.append(el('p', '', p));
+        if (s.tabella) sez.append(tabella(s.tabella));
+        for (const n of s.note || []) sez.append(el('p', 'misura-nota', n));
+        return sez;
+      }), el('p', 'misura-nota', `Dati aggiornati al ${d.aggiornato}.`));
+      caricato = true;
+    } catch (e) {
+      corpo.replaceChildren(el('p', 'misura-nota', 'Pagina non disponibile.'));
+    }
+  }
+
+  function tab(id) {
+    for (const t of tabs) { const sel = t.id === `tab-${id}`; t.setAttribute('aria-selected', String(sel)); t.tabIndex = sel ? 0 : -1; if (sel) t.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); document.getElementById(t.getAttribute('aria-controls')).hidden = !sel; }
+    if (id === 'misura') carica();
+    onTab?.(id);
+  }
+  const apri = () => { onApri?.(); tab('misura'); };
+  for (const t of tabs) {
+    t.addEventListener('click', () => tab(t.id.replace('tab-', '')));
+    t.addEventListener('keydown', e => {      // tablist da tastiera: frecce, Home, Fine
+      const i = tabs.indexOf(t), n = tabs.length;
+      const j = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault(); tabs[j].focus(); tab(tabs[j].id.replace('tab-', ''));
+    });
+  }
+  // Frecce ‹ › della barra dei tab: compaiono solo se i tab non stanno tutti.
+  const lista = document.querySelector('.dx-testa [role=tablist]'), frecce = [...document.querySelectorAll('.dx-freccia')];
+  const aggFrecce = () => {
+    const [prec, succ] = frecce; if (!lista || !prec) return;
+    prec.hidden = lista.scrollLeft < 2;
+    succ.hidden = lista.scrollLeft + lista.clientWidth >= lista.scrollWidth - 2;
+  };
+  for (const f of frecce) f.addEventListener('click', () => lista.scrollBy({ left: Number(f.dataset.dir) * lista.clientWidth * 0.7 }));
+  lista?.addEventListener('scroll', aggFrecce, { passive: true });
+  new ResizeObserver(aggFrecce).observe(lista);
+  aggFrecce();
+  for (const b of document.querySelectorAll('.testata [data-apri-misura]')) b.addEventListener('click', apri);
+  return { apri, tab };
+}
