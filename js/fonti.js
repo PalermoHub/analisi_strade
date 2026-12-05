@@ -61,7 +61,7 @@ export function creaFonti(base = '') {
   titoli.forEach((h, n) => {
     h.id = `guida-${n + 1}`; h.tabIndex = -1;
     const li = document.createElement('li'), b = document.createElement('button');
-    b.type = 'button'; b.textContent = h.textContent.replace(/^\d+\.\s*/, '');
+    b.type = 'button'; b.textContent = h.textContent.replace(/^\d+(\s*bis)?\.\s*/, '');
     b.addEventListener('click', () => {
       h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       h.focus({ preventScroll: true });

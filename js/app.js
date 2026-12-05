@@ -5,7 +5,7 @@ import { creaFascia } from './fascia.js?v=2';
 import { creaTenda, etichetteTenda } from './tenda.js';
 import { creaFiltri } from './filtri.js?v=5';
 import { creaRicerca } from './ricerca.js?v=8';
-import { creaFonti } from './fonti.js?v=3';
+import { creaFonti } from './fonti.js?v=4';
 import { creaMisura } from './misura.js?v=4';
 import { schedaVia } from './accessibilita.js?v=5';
 import { creaTabAccessibilita } from './tab_accessibilita.js?v=8';
