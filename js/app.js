@@ -16,7 +16,7 @@ import { creaMappaIsocrone } from './mappa_isocrone.js?v=9';
 import { creaTabPercorso } from './tab_percorso.js?v=3';
 import { creaMappaPercorso } from './mappa_percorso.js?v=2';
 import { creaTabRaggio } from './tab_raggio.js?v=33';
-import { creaMappaRaggio } from './mappa_raggio.js?v=10';
+import { creaMappaRaggio } from './mappa_raggio.js?v=11';
 import { creaScheda, righeFondo } from './scheda.js?v=14';
 import { creaPannello } from './pannello.js';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';

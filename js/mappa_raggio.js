@@ -28,7 +28,7 @@ export function geoRaggio(g, archi, budget_s) {
 }
 
 export function creaMappaRaggio(map, { davanti, onClick, onSposta, descrivi } = {}) {
-  let coloriCorr = COLORI_RAGGIO, pronto = false, attivo = false, attesa = false, trascina = false, marcatore = null, ultimo = null, richiesta = 0;
+  let pop = null, coloriCorr = COLORI_RAGGIO, pronto = false, attivo = false, attesa = false, trascina = false, marcatore = null, ultimo = null, richiesta = 0;
   const vis = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   const ID = ['rag-bordo', 'rag-linea'];
 
@@ -47,12 +47,12 @@ export function creaMappaRaggio(map, { davanti, onClick, onSposta, descrivi } = 
     // Omino stile Pegman di Google Earth: testa tonda, busto con braccia, gambe; i piedi stanno sul punto.
     e.innerHTML = '<svg viewBox="0 0 26 40" width="26" height="40" aria-hidden="true" style="pointer-events:none;display:block"><g fill="#f4a21c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><circle cx="13" cy="6.5" r="5"/><path d="M13 13c-3 0-5.6 1.3-6.6 3.6L4.6 22.4a1.7 1.7 0 0 0 3.2 1l1.5-4.4.4 5.4-1.9 11.8a1.9 1.9 0 0 0 3.7.5L13 28.2l2.5 8.5a1.9 1.9 0 0 0 3.7-.5l-1.9-11.8.4-5.4 1.5 4.4a1.7 1.7 0 0 0 3.2-1l-1.8-5.8C18.600 14.300 16 13 13 13z"/></g></svg>';
     marcatore = new maplibregl.Marker({ element: e, draggable: true, anchor: 'bottom' });
-    marcatore.on('dragstart', () => { trascina = true; pop.remove(); e.style.cursor = 'grabbing'; });
+    marcatore.on('dragstart', () => { trascina = true; pop?.remove(); e.style.cursor = 'grabbing'; });
     marcatore.on('drag', () => { ultimo = marcatore.getLngLat(); if (!richiesta) richiesta = requestAnimationFrame(() => { richiesta = 0; onSposta?.(ultimo, false); }); });
     marcatore.on('dragend', () => { trascina = false; e.style.cursor = 'grab'; cancelAnimationFrame(richiesta); richiesta = 0; onSposta?.(marcatore.getLngLat(), true); });
     map.on('click', e => { if (attivo && attesa) onClick?.(e.lngLat); });
     // Tooltip sulle strade raggiunte: solo con l'omino fermo (mai durante il trascinamento). Testo con nodi, mai HTML.
-    const pop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: '260px', className: 'iso-tip' });
+    pop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: '260px', className: 'iso-tip' });
     const chiudi = () => { pop.remove(); cursore(); };
     map.on('mousemove', 'rag-linea', e => {
       if (!attivo || trascina || !descrivi) return chiudi();
