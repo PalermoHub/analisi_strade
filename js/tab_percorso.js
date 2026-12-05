@@ -1,6 +1,7 @@
 // Tab «Percorso» del pannello destro: percorso in carrozzina o con il passeggino tra due punti, con pendenza massima regolabile.
 // Il router è in js/percorso.js; i dati vengono da data/router_rete.json (si scaricano alla prima apertura del tab).
 import { creaGrafo, percorso, limiteMinimo, nodoVicino, lineaPercorso, profiloPercorso, puntoLungoLinea, LIMITE_STANDARD, LIMITE_MAX } from './percorso.js';
+import { conIcona } from './icone.js?v=1';
 import { creaGrafico } from './grafico.js';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
@@ -21,7 +22,7 @@ export function creaTabPercorso(host, { base = '', onMappa, onSonda, onAttesa, o
 
   const punto = (id, nome) => {
     const b = el('button', 'acc-opz'); b.type = 'button'; b.setAttribute('aria-pressed', String(s.attesa === id));
-    b.textContent = s[id === 'partenza' ? 'a' : 'b'] ? `${nome}: cambia` : `${nome}: tocca la mappa`;
+    b.textContent = s[id === 'partenza' ? 'a' : 'b'] ? `${nome}: cambia` : `${nome}: tocca la mappa`; conIcona(b, id);
     b.addEventListener('click', () => { s.attesa = s.attesa === id ? null : id; s.avviso = ''; disegna(); });
     return b;
   };
@@ -57,7 +58,7 @@ export function creaTabPercorso(host, { base = '', onMappa, onSonda, onAttesa, o
     const box = el('div', 'perc-no');
     if (min == null) { box.append(el('p', 'acc-guida', `Nessun percorso, nemmeno col limite del ${LIMITE_MAX}%: i due punti non sono collegati sulla rete percorribile (scale, tratti interrotti o salite troppo ripide).`)); return box; }
     box.append(el('p', 'acc-guida', `Nessun percorso col limite del ${s.limite}%. Col ${min}% il percorso esiste.`));
-    const b = el('button', 'acc-opz', `Usa il ${min}%`); b.type = 'button';
+    const b = conIcona(el('button', 'acc-opz', `Usa il ${min}%`), 'spunta'); b.type = 'button';
     b.addEventListener('click', () => { s.limite = min; disegna(true); });
     box.append(b); return box;
   }
@@ -92,9 +93,9 @@ export function creaTabPercorso(host, { base = '', onMappa, onSonda, onAttesa, o
     sl.addEventListener('input', () => { s.limite = +sl.value; disegna(true); });
     sl.addEventListener('change', () => sl.focus());
     const gr = el('div', 'perc-grafico'), azioni = el('div', 'acc-gruppo');
-    const inv = el('button', 'acc-opz', 'Inverti'); inv.type = 'button'; inv.disabled = !(s.a && s.b);
+    const inv = conIcona(el('button', 'acc-opz', 'Inverti'), 'inverti'); inv.type = 'button'; inv.disabled = !(s.a && s.b);
     inv.addEventListener('click', () => { [s.a, s.b] = [s.b, s.a]; disegna(true); });
-    const az = el('button', 'acc-opz', 'Azzera'); az.type = 'button'; az.disabled = !(s.a || s.b);
+    const az = conIcona(el('button', 'acc-opz', 'Azzera'), 'azzera'); az.type = 'button'; az.disabled = !(s.a || s.b);
     az.addEventListener('click', () => { s.a = s.b = null; s.attesa = 'partenza'; s.avviso = ''; disegna(); });
     azioni.append(inv, az);
     const pt = el('div', 'acc-gruppo'); pt.append(punto('partenza', 'Partenza'), punto('arrivo', 'Arrivo'));

@@ -1,6 +1,7 @@
 // Scheda della via selezionata (pannello a destra): card in stile «digital twin» — titolo con icona e pillola,
 // righe etichetta/valore, bottone «Mappa». Logica di testo pura in `verdetto()` e `testoCivici()` (testate con node --test).
 import { creaGrafico } from './grafico.js';
+import { conIcona } from './icone.js?v=1';
 import { testoAccessibilita, COLORI_LIVELLO } from './accessibilita.js?v=4';
 import { LIVELLI_CICLO, ESITI_NORMA } from './profilo.js';
 
@@ -108,7 +109,7 @@ export function creaScheda(host, { fmt, onSonda, onMappa, onCursore, onMisura, t
     tri.addEventListener('click', () => { const chiusa = c.dataset.chiusa !== 'true'; c.dataset.chiusa = String(chiusa); tri.setAttribute('aria-expanded', String(!chiusa)); });
     t.append(tri, icona(chiave === 'territorio' ? 'territorio' : chiave === 'civici' ? 'civici' : chiave === 'profilo' ? 'profilo' : chiave === 'usi' ? 'uso' : 'strada'), el('h3', '', titolo));
     if (pillola) t.append(pillola);
-    if (mappa) { const b = el('button', 'btn-mappa', 'Mappa'); b.type = 'button'; b.addEventListener('click', mappa); t.append(b); }
+    if (mappa) { const b = conIcona(el('button', 'btn-mappa', 'Mappa'), 'mappa'); b.type = 'button'; b.addEventListener('click', mappa); t.append(b); }
     const corpo = el('div', 'card-corpo'); c.append(t, corpo);
     return { c, corpo };
   }
@@ -240,7 +241,7 @@ export function creaScheda(host, { fmt, onSonda, onMappa, onCursore, onMisura, t
     if (u.mezzi_pesanti) corpo.append(uso('Mezzi pesanti', u.mezzi_pesanti,
       `Classe funzionale ${u.mezzi_pesanti.classe} assunta da «${v.tipo}» (da confermare); ${fmt(u.mezzi_pesanti.deroga)}% con deroga. DM 6792/2001.`));
     else corpo.append(nota('Mezzi pesanti: valutati solo per le strade, non per i sentieri.'));
-    const b = el('button', 'btn-mappa', 'Come è stato misurato'); b.type = 'button';
+    const b = conIcona(el('button', 'btn-mappa', 'Come è stato misurato'), 'info'); b.type = 'button';
     b.addEventListener('click', () => onMisura?.());
     corpo.append(nota('Il margine copre l’errore del modello del terreno (simulazione Monte Carlo): «incerto» vuol dire che il limite cade dentro il margine. Non è una verifica di conformità di legge.'), b);
     return c;

@@ -2,10 +2,12 @@
 // Gli incidenti non sono disegnati: in mappa si evidenziano solo le vie della classifica.
 import { annate, righeClassi, lettura, classificaVie, COLORI_CLASSE } from './incidenti.js?v=1';
 
+import { conIcona } from './icone.js?v=1';
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
 const mig = n => n.toLocaleString('it-IT');
 const GRUPPI = [['tutte', 'Tutte le strade'], ['principali', 'Strade principali'], ['locali', 'Strade locali']];
 const ORDINI = [['km', 'Per km di strada'], ['totale', 'In totale']];
+const ICO = { tutte: 'strade', principali: 'principali', locali: 'locali', km: 'righello', totale: 'somma' };
 
 export function creaTabIncidenti(host, { dati, onVia, onMappa }) {
   let gruppo = 'tutte', ordine = 'km';
@@ -13,7 +15,7 @@ export function creaTabIncidenti(host, { dati, onVia, onMappa }) {
   function scelta(etichetta, voci, corrente, cambia) {
     const g = el('div', 'acc-gruppo'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', etichetta);
     for (const [id, nome] of voci) {
-      const b = el('button', 'acc-opz', nome); b.type = 'button'; b.setAttribute('aria-pressed', String(id === corrente));
+      const b = conIcona(el('button', 'acc-opz', nome), ICO[id]); b.type = 'button'; b.setAttribute('aria-pressed', String(id === corrente));
       b.addEventListener('click', () => { cambia(id); disegna(); });
       g.append(b);
     }

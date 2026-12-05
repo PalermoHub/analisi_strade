@@ -3,6 +3,7 @@
 import { creaGrafo, nodoVicino } from './percorso.js';
 import { raggio, PROFILI } from './raggio.js?v=2';
 import { leggiCivici } from './civici.js';
+import { conIcona } from './icone.js?v=1';
 import { geoRaggio, SCALE_RAGGIO, SCALA_PREDEFINITA } from './mappa_raggio.js';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
@@ -174,7 +175,7 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
   function costruisci() {
     const chip = el('div', 'acc-gruppo rag-profili'), bt = {};
     for (const [id, p] of [...Object.entries(PROFILI), ['custom', { nome: 'Personalizzato' }]]) {
-      const b = el('button', 'acc-opz', p.nome); b.type = 'button';
+      const b = conIcona(el('button', 'acc-opz', p.nome), { medio: 'piedi', bambino: 'bambino', borse: 'borse', anziano: 'anziano', carrozzina: 'carrozzina', custom: 'custom' }[id]); b.type = 'button';
       b.addEventListener('click', () => {
         s.profilo = id;
         if (PROFILI[id]) { s.v = PROFILI[id].v; s.scale = PROFILI[id].scale; }
@@ -265,7 +266,7 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
     box.hidden = false;
     const visibili = tutte ? vie : vie.slice(0, 200);
     const testa = el('div', 'rag-elenco-testa'); testa.append(el('h3', 'rag-elenco-t', `Strade raggiunte in ${s.budget} min: ${vie.length.toLocaleString('it-IT')}, ${num(ris.metri / 1000)} km`));
-    const dl = (testo, f) => { const b = el('button', 'acc-opz rag-scarica', testo); b.type = 'button'; b.title = `Scarica tutte le strade raggiunte in formato ${testo}`; b.addEventListener('click', f); return b; };
+    const dl = (testo, f) => { const b = conIcona(el('button', 'acc-opz rag-scarica', testo), 'scarica'); b.type = 'button'; b.title = `Scarica tutte le strade raggiunte in formato ${testo}`; b.addEventListener('click', f); return b; };
     testa.append(dl('CSV', () => scarica('csv')), dl('JSON', () => scarica('json'))); box.append(testa);
     const tb = el('table', 'misura-tab'), tr = el('tr'), bd = el('tbody');
     for (const h of ['Id via', 'Via', 'Tipo di strada', 'Fondo', 'Tratto', 'Da–a (min)', 'Altimetria', 'Pendenza e forma', 'Territorio']) tr.append(el('th', '', h));
@@ -285,7 +286,7 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
     tb.append(bd);
     const w = el('div', 'misura-scorri rag-elenco-scorri'); w.append(tb); box.append(w);
     if (!tutte && vie.length > visibili.length) {
-      const b = el('button', 'acc-opz', `Mostra tutte (${vie.length.toLocaleString('it-IT')})`); b.type = 'button';
+      const b = conIcona(el('button', 'acc-opz', `Mostra tutte (${vie.length.toLocaleString('it-IT')})`), 'elenco'); b.type = 'button';
       b.addEventListener('click', () => { tutte = true; scriviElenco(); });
       box.append(b);
     }

@@ -1,5 +1,6 @@
 // Tab «Isocrone» del pannello destro: quanto la pendenza allontana fermate, scuole e pronto soccorso dalle case, a piedi, in carrozzina, in bici e in e-bike.
 import { righe, sintesi, perMezzo } from './isocrone.js?v=3';
+import { ICONE } from './icone.js?v=1';
 import { COLORI_CLASSE, COLORE_PERSO, COLORI_SERVIZIO, FORME, clipPath } from './mappa_isocrone.js?v=9';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
@@ -22,6 +23,16 @@ const NOMI_GR = { tot: 'dei residenti', o65: 'dei residenti con 65 anni o più',
 
 const NOTE_CRITERIO = { quota: 'Quota di residenti che la pendenza porta fuori dalla soglia (a piano dentro, con la pendenza fuori).', persone: 'Numero di residenti che la pendenza porta fuori dalla soglia: pesa i quartieri grandi.', senza: 'Quota di residenti senza il servizio entro la soglia anche con la pendenza: i «deserti», dovuti alla distanza e non solo alla salita.' };
 const NOMI_SERVIZIO = { fermata: 'Fermata', scuola: 'Scuola o asilo', ps: 'Pronto soccorso', uffici: 'Sede di uffici comunali', monumenti: 'Monumento' };
+
+const ICO_VOCI = {
+  mezzo: { piedi: 'piedi', carrozzina: 'carrozzina', bici: 'bici', ebike: 'ebike' },
+  cat: { fermata: 'fermata', scuola: 'scuola', ps: 'ps', uffici: 'uffici', monumenti: 'monumenti' },
+  gruppo: { tot: 'gente', o65: 'anziano', u15: 'bambino' },
+  soglia: { 5: 'orologio', 10: 'orologio', 15: 'orologio' },
+  vista: { p: 'piano', c: 'pendenza', x: 'perso' },
+  livello: { circ: 'circ', quart: 'quart', upl: 'upl' },
+  criterio: { quota: 'quota', persone: 'gente', senza: 'senza' },
+};
 
 function simbolo(cat) {
   const i = el('i', `iso-forma iso-${FORME[cat]}`); i.style.background = COLORI_SERVIZIO[cat];
@@ -64,17 +75,38 @@ function legenda(s, conteggi, cambia) {
 export function creaTabIsocrone(host, { dati, onTerritorio, onMappa, onLegenda }) {
   const s = { mezzo: 'piedi', classe: null, cat: 'fermata', gruppo: 'tot', soglia: 10, livello: 'quart', vista: 'c', criterio: 'quota' };
 
-  function gruppo(etichetta, voci, chiave) {
-    const g = el('div', 'acc-gruppo'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', etichetta);
-    for (const [id, nome] of voci) {
-      const b = el('button', 'acc-opz', nome); b.type = 'button'; b.setAttribute('aria-pressed', String(id === s[chiave]));
-      b.addEventListener('click', () => { s[chiave] = id; if (chiave === 'mezzo') s.classe = null; disegna(); });   // la classe «non percorribile» esiste solo per alcuni mezzi
-      g.append(b);
-    }
-    return g;
-  }
+  function scegli(chiave, id) { s[chiave] = id; if (chiave === 'mezzo') s.classe = null; }   // la classe «non percorribile» esiste solo per alcuni mezzi
 
-  function disegna(focusId) {
+  // Una riga «ETICHETTA + opzioni»: radiogroup con una sola tappa di Tab (roving tabindex) e frecce per spostarsi.
+  function gruppo(etichetta, voci, chiave) {
+    const riga = el('div', 'isoc-riga'), idEt = `isoc-${chiave}`;
+    const et = el('span', 'isoc-et', etichetta); et.id = idEt;
+    const g = el('div', 'isoc-radio'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-labelledby', idEt);
+    const bt = [];
+    for (const [id, nome] of voci) {
+      const on = id === s[chiave];
+      const b = el('button', 'isoc-opz'); b.type = 'button'; b.dataset.g = chiave; b.dataset.id = id;
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1;
+      const ic = ICO_VOCI[chiave]?.[id]; if (ic) { const i = el('span', 'isoc-ico'); i.innerHTML = ICONE[ic]; b.append(i); }
+      const sp = el('span', 'isoc-spunta'); sp.innerHTML = ICONE.spunta;   // spazio sempre riservato: la larghezza non cambia
+      b.append(el('span', 'isoc-nome', nome), sp);
+      b.addEventListener('click', () => { scegli(chiave, id); disegna(null, { g: chiave, id }); });
+      bt.push(b); g.append(b);
+    }
+    g.addEventListener('keydown', e => {
+      const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      const k = bt.indexOf(document.activeElement);
+      if (k < 0 || (!passo && e.key !== 'Home' && e.key !== 'End')) return;
+      e.preventDefault();
+      const n = e.key === 'Home' ? 0 : e.key === 'End' ? bt.length - 1 : (k + passo + bt.length) % bt.length;
+      scegli(chiave, bt[n].dataset.id); disegna(null, { g: chiave, id: bt[n].dataset.id });
+    });
+    riga.append(et, g);
+    return riga;
+  }
+  const blocco = (...figli) => { const d = el('div', 'isoc-gruppo'); d.append(...figli); return d; };
+
+  function disegna(focusId, focusRadio) {
     if (!dati) { host.replaceChildren(el('p', 'misura-nota', 'Dati sulle isocrone non disponibili.')); return; }
     onMappa?.(s);
     onLegenda?.(legenda(s, dati.parametri?.destinazioni, v => { Object.assign(s, v); disegna(); }));   // la legenda sta sulla mappa, non nella scheda
@@ -95,12 +127,14 @@ export function creaTabIsocrone(host, { dati, onTerritorio, onMappa, onLegenda }
     }
     host.replaceChildren(
       el('p', 'nota-c', 'La mappa colora la rete per minuti di viaggio dal servizio più vicino: a piano, con la pendenza o solo i tratti che la pendenza porta fuori soglia. La classifica sotto misura quanti residenti escono dalla soglia. Per vedere dove l’assistenza elettrica cambia le cose, passa da «In bici» a «In e-bike».'),
-      gruppo('Mezzo', MEZZI, 'mezzo'), el('p', 'nota-c', NOTE_MEZZO[s.mezzo]),
-      gruppo('Servizio', CATEGORIE, 'cat'), gruppo('Fascia d’età', GRUPPI, 'gruppo'), gruppo(`Tempo ${QUANDO[s.mezzo]}`, SOGLIE, 'soglia'),
-      gruppo('Vista sulla mappa', VISTE, 'vista'),
-      card, gruppo('Livello territoriale', LIVELLI, 'livello'), gruppo('Ordina la classifica per', CRITERI, 'criterio'),
+      blocco(gruppo('Mezzo', MEZZI, 'mezzo'), el('p', 'nota-c isoc-nota', NOTE_MEZZO[s.mezzo]),
+        gruppo('Servizio', CATEGORIE, 'cat'), gruppo('Residenti', GRUPPI, 'gruppo')),
+      blocco(gruppo('Tempo', SOGLIE, 'soglia'), gruppo('Vista', VISTE, 'vista')),
+      el('hr', 'isoc-div'),
+      card, blocco(gruppo('Livello', LIVELLI, 'livello'), gruppo('Ordina per', CRITERI, 'criterio')),
       el('p', 'nota-c', NOTE_CRITERIO[s.criterio]), lista,
       el('p', 'misura-nota', 'Il tempo «con la pendenza» è quello del verso più lento tra andata e ritorno. Il percorso è sulla rete stradale e pedonale di OpenStreetMap, la stessa per tutti i mezzi (non la rete ciclabile), con quote dal DTM 5 m; ponti e gallerie sono interpolati. I residenti sono distribuiti nelle sezioni del Censimento 2021 e le fasce d’età si assumono uniformi dentro ogni sezione. A Palermo la differenza è piccola quasi ovunque: conta nei quartieri collinari. Oltre 60 minuti il servizio è considerato non raggiungibile.'));
+    if (focusRadio) host.querySelector(`.isoc-opz[data-g="${focusRadio.g}"][data-id="${CSS.escape(focusRadio.id)}"]`)?.focus();
     if (focusId) host.querySelector(`.acc-btn[data-id="${CSS.escape(focusId)}"]`)?.focus();
   }
 

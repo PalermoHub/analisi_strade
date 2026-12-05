@@ -3,6 +3,7 @@
 import { righe } from './accessibilita.js?v=4';
 import { righe as righeRes } from './residenti.js?v=1';
 
+import { conIcona } from './icone.js?v=1';
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
 const VISTE = [['B', 'Quanto è inaccessibile', 'Quota di rete stradale con accessibilità scarsa o critica (la parte di via con pendenza oltre il 5%, misurata su 100 m; i km sono ripartiti in modo uniforme lungo ogni via). Le vie sotto i 100 m non hanno punteggio.'],
   ['C', 'Dove intervenire prima', 'Quanto è inaccessibile, pesato per chi la usa: residenti con meno di 5 anni o più di 65, scuole, fermate, pronto soccorso, immobili PEBA entro 100 m.'],
@@ -10,6 +11,7 @@ const VISTE = [['B', 'Quanto è inaccessibile', 'Quota di rete stradale con acce
 const USI = [['pedoni_bici', 'A piedi e in bici (5%)'], ['pesanti', 'Mezzi pesanti']];
 const GRUPPI = [['tot', 'Tutti'], ['o65', '65 anni e più'], ['u15', 'Meno di 15 anni']];
 const LIVELLI = [['circ', 'Circoscrizione'], ['quart', 'Quartiere'], ['upl', 'UPL']];
+const ICO = { B: 'barriera', C: 'bersaglio', R: 'gente', pedoni_bici: 'piedi', pesanti: 'camion', tot: 'gente', o65: 'anziano', u15: 'bambino', circ: 'circ', quart: 'quart', upl: 'upl' };
 
 export function creaTabAccessibilita(host, { dati, residenti, onTerritorio, onVia, nomeVia = id => id }) {
   let vista = 'B', livello = 'quart', aperta = '', uso = 'pedoni_bici', gr = 'tot';
@@ -17,7 +19,7 @@ export function creaTabAccessibilita(host, { dati, residenti, onTerritorio, onVi
   function gruppo(etichetta, voci, corrente, cambia) {
     const g = el('div', 'acc-gruppo'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', etichetta);
     for (const [id, nome] of voci) {
-      const b = el('button', 'acc-opz', nome); b.type = 'button'; b.setAttribute('aria-pressed', String(id === corrente));
+      const b = conIcona(el('button', 'acc-opz', nome), ICO[id]); b.type = 'button'; b.setAttribute('aria-pressed', String(id === corrente));
       b.addEventListener('click', () => { cambia(id); aperta = ''; disegna(); });
       g.append(b);
     }
