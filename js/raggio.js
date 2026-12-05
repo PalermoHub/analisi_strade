@@ -14,11 +14,11 @@ export const PROFILI = {
 };
 
 // Nodi raggiungibili da `nodo` entro `budget_s`. `semafori`: Set di nodi o null.
-// tempi[i] = secondi (Infinity se non raggiunto); archi = [[k, t_u, t_v]] per ogni arco con almeno un estremo raggiunto entro il budget.
+// tempi[i] = secondi (Infinity se non raggiunto); dist[i] = metri lungo il cammino più rapido; archi = [[k, t_u, t_v]] per ogni arco con almeno un estremo raggiunto entro il budget.
 export function raggio(g, nodo, { budget_s, v, scale, salite, semafori }) {
-  const tempi = new Float64Array(g.n).fill(Infinity), h = new Heap();
+  const tempi = new Float64Array(g.n).fill(Infinity), dist = new Float64Array(g.n).fill(Infinity), h = new Heap();
   const v0 = vTobler(0);
-  tempi[nodo] = 0; h.push([0, nodo]);
+  tempi[nodo] = 0; dist[nodo] = 0; h.push([0, nodo]);
   while (h.size) {
     const [d, u] = h.pop();
     if (d > tempi[u]) continue;
@@ -29,12 +29,12 @@ export function raggio(g, nodo, { budget_s, v, scale, salite, semafori }) {
       const fs = salite ? vTobler(pendenzaArco(a, verso)) / v0 : 1;
       const costo = a[2] / (v * fs * (a[6] === 1 ? FATTORE_SCALE : 1)) + (semafori?.has(w) ? ATTESA_SEMAFORO_S : 0);
       const nd = d + costo;
-      if (nd <= budget_s && nd < tempi[w]) { tempi[w] = nd; h.push([nd, w]); }
+      if (nd <= budget_s && nd < tempi[w]) { tempi[w] = nd; dist[w] = dist[u] + a[2]; h.push([nd, w]); }
     }
   }
   const archi = [];
   let nodiRaggiunti = 0;
   for (let i = 0; i < g.n; i++) if (tempi[i] !== Infinity) nodiRaggiunti++;
   g.archi.forEach((a, k) => { const tu = tempi[a[0]], tv = tempi[a[1]]; if (tu !== Infinity || tv !== Infinity) archi.push([k, tu, tv]); });
-  return { tempi, archi, nodiRaggiunti };
+  return { tempi, dist, archi, nodiRaggiunti };
 }

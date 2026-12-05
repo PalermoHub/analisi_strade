@@ -1,7 +1,8 @@
 // Tab «Raggio a piedi» del pannello destro: clic su un punto e le strade raggiungibili a piedi entro il budget si colorano per minuti.
 // Il calcolo (js/raggio.js) gira nel browser sul grafo di data/router_rete.json; lo stato sta nell'indirizzo (#raggio/lat,lon/t=15/v=1.4/stairs=1/p=medio).
 import { creaGrafo, nodoVicino } from './percorso.js';
-import { raggio, PROFILI } from './raggio.js';
+import { raggio, PROFILI } from './raggio.js?v=2';
+import { leggiCivici } from './civici.js';
 import { geoRaggio, SCALE_RAGGIO, SCALA_PREDEFINITA } from './mappa_raggio.js';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
@@ -25,27 +26,98 @@ const CHIAVE_SCALA = 'analisi-strade-raggio-scala-2';
 function leggiScala() { try { const k = localStorage.getItem(CHIAVE_SCALA); return SCALE_RAGGIO[k] ? k : SCALA_PREDEFINITA; } catch { return SCALA_PREDEFINITA; } }
 const conLink = q => location.pathname + q + location.hash;
 
-export function creaTabRaggio(host, { base = '', onMappa, onAttesa, onAdatta, onRilascia, onColori, iniziale } = {}) {
+export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, onAdatta, onRilascia, onColori, iniziale, tabella, onElenco, infoVia } = {}) {
   const s = { profilo: 'medio', budget: 15, v: 1.4, scale: true, salite: true, semafori: true, origine: null, avviso: '', scala: leggiScala() };
-  let grafo = null, semafori = null, caricamento = null, ris = null, ui = null, daHash = iniziale || leggiLink(location.search);
+  let grafo = null, semafori = null, tempiN = null, distN = null, poligoni = null, griglia = null, civiciDati = null, civiciCaricati = false, caricamento = null, ris = null, vie = [], tutte = false, attivo = false, timer = 0, ui = null, daHash = iniziale || leggiLink(location.search);
 
   async function carica() {
     if (grafo) return grafo;
-    caricamento ||= fetch(`${base}data/router_rete.json`).then(r => r.json()).then(d => { semafori = Array.isArray(d.semafori) ? new Set(d.semafori) : null; return (grafo = creaGrafo(d)); });
+    caricamento ||= fetch(`${base}data/router_rete.json?v=3`).then(r => r.json()).then(d => { semafori = Array.isArray(d.semafori) ? new Set(d.semafori) : null; return (grafo = Object.assign(creaGrafo(d), { nomi: d.nomi, nome_arco: d.nome_arco, vie_id: d.vie_id, via_arco: d.via_arco })); });
     return caricamento;
   }
 
   function calcola(adatta) {
-    if (!grafo || !s.origine) { ris = null; onMappa?.({ fc: null, origine: null }); return; }
+    if (!grafo || !s.origine) { ris = null; vie = []; tempiN = distN = null; onMappa?.({ fc: null, origine: null }); return; }
     const t0 = performance.now();
     const r = raggio(grafo, s.origine.nodo, { budget_s: s.budget * 60, v: s.v, scale: s.scale, salite: s.salite, semafori: s.semafori ? semafori : null });
     const ms = performance.now() - t0;
+    tempiN = r.tempi; distN = r.dist;
     const metri = r.archi.reduce((t, [k]) => t + grafo.archi[k][2], 0);
     ris = { n: r.nodiRaggiunti, ms, metri, vuoto: r.archi.length === 0 };
+    // Strade raggiunte: archi raggruppati per nome (le senza nome insieme), con metri e minuti del primo/ultimo tratto raggiunto.
+    const per = new Map(), lim = s.budget * 60;
+    for (const [k, tu, tv] of r.archi) {
+      const i = grafo.nomi ? grafo.nome_arco[k] : -1, iv = grafo.via_arco ? grafo.via_arco[k] : -1, id = iv >= 0 ? grafo.vie_id[iv] : null, chiave = id ?? `n${i}`, a = grafo.archi[k], t0 = Math.min(tu, tv), t1 = Math.min(lim, Math.max(tu === Infinity ? 0 : tu, tv === Infinity ? 0 : tv));
+      const v = per.get(chiave) || per.set(chiave, { id, info: id ? infoVia?.(id) : null, nome: i >= 0 ? grafo.nomi[i] : (id ? null : 'Strade non in catalogo'), m: 0, t0: Infinity, t1: 0, qmin: Infinity, qmax: -Infinity, sal: 0, dis: 0, dq: 0, mq: 0, pmax: 0, sin: 0, ms: 0, ks: [], terr: undefined }).get(chiave);
+      v.m += a[2]; v.t0 = Math.min(v.t0, t0); v.t1 = Math.max(v.t1, t1); v.ks.push(k); v.pmax = Math.max(v.pmax, a[5] ?? 0);
+      if (a[3] != null && a[4] != null) {
+        const da = tu <= tv ? 0 : 1, dq = a[4 - da] - a[3 + da];     // verso di marcia: dal nodo raggiunto per primo
+        v.qmin = Math.min(v.qmin, a[3], a[4]); v.qmax = Math.max(v.qmax, a[3], a[4]);
+        if (dq > 0) v.sal += dq; else v.dis -= dq;
+        v.dq += Math.abs(dq); v.mq += a[2];
+      }
+      const f = grafo.geom[k], ch = Math.hypot((f[f.length - 2] - f[0]) * 80000, (f[f.length - 1] - f[1]) * 111000);   // corda tra gli estremi, in m a Palermo
+      if (ch > 5 && a[2] > 0) { v.sin += a[2] * Math.max(1, a[2] / ch); v.ms += a[2]; }
+    }
+    vie = [...per.values()].sort((x, y) => x.t0 - y.t0 || y.m - x.m); tutte = false;
     const fc = geoRaggio(grafo, r.archi, s.budget * 60);
     onMappa?.({ fc, origine: [s.origine.lon, s.origine.lat] });
     if (adatta && !ris.vuoto) onAdatta?.(fc);
     history.replaceState(null, '', conLink(scriviLink(s)));
+  }
+
+  // Territorio (UPL, quartiere, circoscrizione) del punto: point-in-polygon sui poligoni di data/territori.geojson, costruiti al primo uso.
+  function territorioDi(ll) {
+    if (!poligoni) poligoni = (territori?.() || []).map(f => ({ l: f.properties.livello, n: f.properties.nome, p: f.geometry.coordinates }));
+    const inAnello = a => { let d = false; for (let j = 0, k = a.length - 1; j < a.length; k = j++) { const [xi, yi] = a[j], [xk, yk] = a[k]; if ((yi > ll.lat) !== (yk > ll.lat) && ll.lng < (xk - xi) * (ll.lat - yi) / (yk - yi) + xi) d = !d; } return d; };
+    const dentro = anelli => inAnello(anelli[0]) && !anelli.slice(1).some(inAnello);
+    const trova = l => poligoni.find(q => q.l === l && dentro(q.p))?.n;
+    return { upl: trova('upl'), quart: trova('quart'), circ: trova('circ') };
+  }
+  // Civico ANNCSU più vicino al punto (entro 30 m): il file (~5,5 MB) si scarica al primo tooltip e si indicizza in una griglia di ~45 m.
+  const CELLA = 0.0004, MAX_CIVICO_M = 30;
+  function civicoVicino(ll) {
+    if (!civiciCaricati) { civiciCaricati = true; leggiCivici().then(d => { civiciDati = d; griglia = new Map(); d.civici.forEach((c, i) => { const key = `${Math.floor(c[0] / CELLA)},${Math.floor(c[1] / CELLA)}`; (griglia.get(key) || griglia.set(key, []).get(key)).push(i); }); }).catch(() => {}); }
+    if (!griglia) return null;
+    const kx = Math.cos(ll.lat * Math.PI / 180) * 111320, ky = 110540, cx = Math.floor(ll.lng / CELLA), cy = Math.floor(ll.lat / CELLA);
+    let best = null, bd = MAX_CIVICO_M;
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++) for (const n of griglia.get(`${i},${j}`) || []) {
+      const c = civiciDati.civici[n], d = Math.hypot((c[0] - ll.lng) * kx, (c[1] - ll.lat) * ky);
+      if (d < bd) { bd = d; best = c; }
+    }
+    return best ? `${civiciDati.vie[best[3]]} ${best[2]}` : null;
+  }
+  const luogoDi = t => [t.upl, t.quart && t.quart !== t.upl ? t.quart : null].filter(Boolean).join(' · ') || (t.circ ? `Circoscrizione ${t.circ}` : 'Fuori dai territori');
+  const luogoTab = t => [t.circ ? `Circ. ${t.circ}` : null, t.quart, t.upl && t.upl !== t.quart ? t.upl : null].filter(Boolean).join(' · ') || 'Fuori dai territori';
+  const altimetria = v => v.qmax < v.qmin ? '—' : `${num(v.qmin, 0)}–${num(v.qmax, 0)} m · +${num(v.sal, 0)} −${num(v.dis, 0)} m`;
+  const forma = v => `${v.mq ? `media ${num(v.dq / v.mq * 100)}%` : 'media —'} · max ${num(v.pmax, 0)}%${v.ms ? ` · sin. ${num(v.sin / v.ms, 2)}` : ''}`;
+  // Territorio della via: punto centrale di un arco raggiunto (campione), calcolato solo per le righe mostrate.
+  function territorioVia(v) {
+    if (v.terr === undefined) { const f = grafo.geom[v.ks[v.ks.length >> 1]], i = (f.length >> 2) * 2; v.terrO = territorioDi({ lng: f[i], lat: f[i + 1] }); v.terr = luogoTab(v.terrO); }
+    return v.terr;
+  }
+  // Tooltip sull'arco `k` toccato in `ll`: via, territorio, distanza e tempo dall'origine (stimati con la quota di arco percorsa dall'estremo raggiunto per primo).
+  function descrivi(k, ll) {
+    if (!grafo || !tempiN || !s.origine) return null;
+    const a = grafo.archi[k], f = grafo.geom[k], tu = tempiN[a[0]], tv = tempiN[a[1]];
+    if (tu === Infinity && tv === Infinity) return null;
+    const da = tu <= tv ? 0 : 1, nodo = a[da], coords = [];
+    for (let i = 0; i < f.length; i += 2) coords.push([f[i], f[i + 1]]);
+    if (da) coords.reverse();
+    const kx = Math.cos(ll.lat * Math.PI / 180) * 111320, ky = 110540;
+    let tot = 0, prima = 0, minimo = Infinity;       // frazione di lunghezza dal nodo di ingresso al punto più vicino al cursore
+    for (let i = 1; i < coords.length; i++) {
+      const ax = (coords[i - 1][0] - ll.lng) * kx, ay = (coords[i - 1][1] - ll.lat) * ky, bx = (coords[i][0] - ll.lng) * kx, by = (coords[i][1] - ll.lat) * ky;
+      const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), u = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (L * L))) : 0, d = Math.hypot(ax + u * dx, ay + u * dy);
+      if (d < minimo) { minimo = d; prima = tot + u * L; }
+      tot += L;
+    }
+    const fr = tot ? prima / tot : 0, lung = a[2] || 0, altro = tempiN[a[1 - da]];
+    const m = distN[nodo] + fr * lung, sec = Math.min(s.budget * 60, tempiN[nodo] + fr * (altro !== Infinity ? altro - tempiN[nodo] : lung / s.v));
+    const nome = grafo.nomi && grafo.nome_arco[k] >= 0 ? grafo.nomi[grafo.nome_arco[k]] : null, t = territorioDi(ll);
+    const righe = [luogoDi(t), `${num(m / 1000, m < 1000 ? 2 : 1)} km dal punto di partenza`, `${Math.max(1, Math.round(sec / 60))} min a piedi`], civ = civicoVicino(ll);
+    if (civ) righe.push(`Civico vicino: ${civ}`);
+    return { titolo: nome || 'Strada senza nome', righe };
   }
 
   // Un clic in mappa: aggancia l'incrocio più vicino e calcola.
@@ -106,14 +178,16 @@ export function creaTabRaggio(host, { base = '', onMappa, onAttesa, onAdatta, on
       bt[id] = b; chip.append(b);
     }
     const riga = el('p', 'rag-riga'), nota = el('p', 'misura-nota');
-    const slider = (id, testo, [mn, mx], step, get, set) => {
-      const lab = el('label', 'perc-lim', `${testo} `), val = el('b'); lab.htmlFor = id; lab.append(val);
+    const slider = (id, testo, icona, [mn, mx], step, get, set) => {
+      const lab = el('label', 'perc-lim'), nome = el('span', 'rag-et-slider'), val = el('b'); lab.htmlFor = id;
+      nome.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icona}</svg>`);
+      nome.append(testo); lab.append(nome, val);
       const sl = el('input'); sl.type = 'range'; sl.id = id; sl.min = mn; sl.max = mx; sl.step = step;
       sl.addEventListener('input', () => { set(+sl.value); calcola(false); aggiorna(); });
       return { lab, sl, val, get };
     };
-    const sb = slider('rag-budget', 'Tempo a disposizione', BUDGET, 1, () => s.budget, v => { s.budget = v; });
-    const sv = slider('rag-vel', 'Velocità', VEL, 0.1, () => s.v, v => { s.v = Math.round(v * 10) / 10; s.profilo = 'custom'; });
+    const sb = slider('rag-budget', 'Durata massima del percorso', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>', BUDGET, 1, () => s.budget, v => { s.budget = v; });
+    const sv = slider('rag-vel', 'Velocità a piedi', '<path d="M4.5 17.5a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.2"/>', VEL, 0.1, () => s.v, v => { s.v = Math.round(v * 10) / 10; s.profilo = 'custom'; });
     const casella = (testo, chiave, attiva = () => true) => {
       const lab = el('label', 'interr rag-spunta'), c = el('input'); c.type = 'checkbox'; c.setAttribute('role', 'switch');
       c.addEventListener('change', () => { s[chiave] = c.checked; if (chiave === 'scale') s.profilo = 'custom'; calcola(false); aggiorna(); });
@@ -140,8 +214,69 @@ export function creaTabRaggio(host, { base = '', onMappa, onAttesa, onAdatta, on
     ui = { bs, barra, bt, sb, sv, cs, e0, e1, e2, avviso, stato, riga, nota, leg };
   }
 
+  const nomeVia = v => v.nome || v.info?.nome || (v.info?.categoria === 'sentiero' ? 'Sentiero senza nome' : 'Strada senza nome');
+  const terrOggetto = v => { territorioVia(v); return v.terrO; };
+
+  // Download di tutte le strade raggiunte (non solo le righe mostrate): CSV (UTF-8 con BOM, virgola, punto decimale) o JSON con i parametri del calcolo.
+  function scarica(formato) {
+    const og = s.origine, t = territorioDi({ lat: og.lat, lng: og.lon });
+    const r1 = (x, d = 1) => (x == null || !isFinite(x) ? null : +x.toFixed(d));
+    const righe = vie.map(v => {
+      const to = terrOggetto(v);
+      return { id_via: v.id, via: nomeVia(v), tipo_di_strada: v.info?.tipo ?? null, fondo: v.info?.fondo ?? null, tratto_m: r1(v.m, 0), da_min: Math.floor(v.t0 / 60), a_min: Math.max(Math.floor(v.t0 / 60) + 1, Math.ceil(v.t1 / 60)),
+        quota_min_m: v.qmax < v.qmin ? null : r1(v.qmin), quota_max_m: v.qmax < v.qmin ? null : r1(v.qmax), salita_m: v.qmax < v.qmin ? null : r1(v.sal), discesa_m: v.qmax < v.qmin ? null : r1(v.dis),
+        pendenza_media_pct: v.mq ? r1(v.dq / v.mq * 100) : null, pendenza_max_pct: r1(v.pmax), sinuosita: v.ms ? r1(v.sin / v.ms, 2) : null,
+        circoscrizione: to.circ ?? null, quartiere: to.quart ?? null, upl: to.upl ?? null };
+    });
+    const nome = `dove-arrivo-${s.budget}min-${og.lat.toFixed(4)}_${og.lon.toFixed(4)}`;
+    let blob;
+    if (formato === 'json') {
+      blob = new Blob([JSON.stringify({ partenza: { lat: +og.lat.toFixed(6), lon: +og.lon.toFixed(6), circoscrizione: t.circ ?? null, quartiere: t.quart ?? null, upl: t.upl ?? null }, durata_min: s.budget, velocita_ms: s.v, profilo: s.profilo, scale: s.scale, salite_rallentano: s.salite, semafori: s.semafori, note: 'Valori calcolati solo sui tratti raggiunti, non sull’intera via. Sinuosità: media pesata sulla lunghezza dei singoli archi. Fonti: OpenStreetMap (ODbL), DTM 5 m, ISTAT.', strade: righe }, null, 1)], { type: 'application/json' });
+    } else {
+      const cols = Object.keys(righe[0]), cella = x => { if (x == null) return ''; const t = String(x); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+      blob = new Blob(['\ufeff' + [cols.join(','), ...righe.map(r => cols.map(c => cella(r[c])).join(','))].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    }
+    const a = el('a'); a.href = URL.createObjectURL(blob); a.download = `${nome}.${formato}`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // Tabella delle strade raggiunte, ridisegnata a fine trascinamento (a ogni passo dell'omino sarebbe sprecato).
+  function scriviElenco() {
+    const box = tabella; if (!box) return;
+    box.replaceChildren(); box.hidden = true;
+    const c = attivo && ris && !ris.vuoto && vie.length > 0; onElenco?.(!!c);
+    if (!c) return;
+    box.hidden = false;
+    const visibili = tutte ? vie : vie.slice(0, 200);
+    const testa = el('div', 'rag-elenco-testa'); testa.append(el('h3', 'rag-elenco-t', `Strade raggiunte in ${s.budget} min: ${vie.length.toLocaleString('it-IT')}, ${num(ris.metri / 1000)} km`));
+    const dl = (testo, f) => { const b = el('button', 'acc-opz rag-scarica', testo); b.type = 'button'; b.title = `Scarica tutte le strade raggiunte in formato ${testo}`; b.addEventListener('click', f); return b; };
+    testa.append(dl('CSV', () => scarica('csv')), dl('JSON', () => scarica('json'))); box.append(testa);
+    const tb = el('table', 'misura-tab'), tr = el('tr'), bd = el('tbody');
+    for (const h of ['Id via', 'Via', 'Tipo di strada', 'Fondo', 'Tratto', 'Da–a (min)', 'Altimetria', 'Pendenza e forma', 'Territorio']) tr.append(el('th', '', h));
+    tb.append(el('thead')); tb.firstChild.append(tr);
+    const og = s.origine, lo = { lat: og.lat, lng: og.lon }, t = territorioDi(lo), civ = civicoVicino(lo);
+    const nodoNome = (() => { for (let i = grafo.inizio[og.nodo]; i < grafo.inizio[og.nodo + 1]; i++) { const n = grafo.nome_arco?.[grafo.voce[i] >> 1]; if (n >= 0) return grafo.nomi[n]; } return null; })();
+    const quotaOg = (() => { const a = grafo.archi[grafo.voce[grafo.inizio[og.nodo]] >> 1]; const q = a?.[0] === og.nodo ? a[3] : a?.[4]; return q == null ? '—' : `${num(q, 0)} m`; })();
+    const xo = el('tr', 'rag-partenza');
+    const ivo = grafo.via_arco ? grafo.via_arco[grafo.voce[grafo.inizio[og.nodo]] >> 1] : -1, ido = ivo >= 0 ? grafo.vie_id[ivo] : null, io = ido ? infoVia?.(ido) : null;
+    xo.append(el('td', '', ido || '—'), el('th', '', `Partenza: ${civ || nodoNome || 'punto scelto'}`), el('td', '', io?.tipo || '—'), el('td', '', io?.fondo || '—'), el('td', '', '—'), el('td', '', '0'), el('td', '', quotaOg), el('td', '', '—'), el('td', '', luogoTab(t)));
+    bd.append(xo);
+    for (const v of visibili) {
+      const x = el('tr'), a = Math.floor(v.t0 / 60), b = Math.max(a + 1, Math.ceil(v.t1 / 60));
+      x.append(el('td', '', v.id || '—'), el('th', '', nomeVia(v)), el('td', '', v.info?.tipo || '—'), el('td', '', v.info?.fondo || '—'), el('td', '', v.m < 1000 ? `${Math.round(v.m)} m` : `${num(v.m / 1000)} km`), el('td', '', `${a}–${b}`), el('td', '', altimetria(v)), el('td', '', forma(v)), el('td', '', territorioVia(v)));
+      bd.append(x);
+    }
+    tb.append(bd);
+    const w = el('div', 'misura-scorri rag-elenco-scorri'); w.append(tb); box.append(w);
+    if (!tutte && vie.length > visibili.length) {
+      const b = el('button', 'acc-opz', `Mostra tutte (${vie.length.toLocaleString('it-IT')})`); b.type = 'button';
+      b.addEventListener('click', () => { tutte = true; scriviElenco(); });
+      box.append(b);
+    }
+  }
+
   function aggiorna() {
     if (!ui) return;
+    clearTimeout(timer); timer = setTimeout(scriviElenco, 250);
     const col = SCALE_RAGGIO[s.scala].colori;
     ui.barra.style.background = `linear-gradient(90deg, ${col.join(',')})`; onColori?.(col);
     for (const [id, b] of Object.entries(ui.bs)) b.setAttribute('aria-pressed', String(s.scala === id));
@@ -162,7 +297,7 @@ export function creaTabRaggio(host, { base = '', onMappa, onAttesa, onAdatta, on
   return {
     async mostra() {
       if (!ui) { costruisci(); aggiorna(); }
-      onAttesa?.(true);
+      attivo = true; onAttesa?.(true);
       try { await carica(); } catch { caricamento = null; host.replaceChildren(el('p', 'misura-nota', 'Rete non disponibile.')); ui = null; return; }
       if (daHash) {          // stato letto dall'indirizzo, una volta sola
         const v = nodoVicino(grafo, daHash.lon, daHash.lat);
@@ -172,9 +307,9 @@ export function creaTabRaggio(host, { base = '', onMappa, onAttesa, onAdatta, on
       }
       calcola(true); aggiorna();
     },
-    nascondi() { onAttesa?.(false); if (new URLSearchParams(location.search).has('raggio')) history.replaceState(null, '', conLink('')); },
+    nascondi() { attivo = false; scriviElenco(); onAttesa?.(false); if (new URLSearchParams(location.search).has('raggio')) history.replaceState(null, '', conLink('')); },
     // stato per il link di condivisione (null se non c'è un punto di partenza)
     stato() { return s.origine ? { c: [+s.origine.lon.toFixed(5), +s.origine.lat.toFixed(5)], t: s.budget, v: s.v, s: s.scale ? 1 : 0, p: s.profilo } : null; },
-    clic, sposta,
+    clic, sposta, descrivi,
   };
 }

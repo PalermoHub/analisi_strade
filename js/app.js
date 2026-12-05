@@ -15,9 +15,9 @@ import { creaTabIsocrone } from './tab_isocrone.js?v=10';
 import { creaMappaIsocrone } from './mappa_isocrone.js?v=9';
 import { creaTabPercorso } from './tab_percorso.js?v=1';
 import { creaMappaPercorso } from './mappa_percorso.js?v=2';
-import { creaTabRaggio } from './tab_raggio.js?v=11';
-import { creaMappaRaggio } from './mappa_raggio.js?v=9';
-import { creaScheda } from './scheda.js?v=13';
+import { creaTabRaggio } from './tab_raggio.js?v=20';
+import { creaMappaRaggio } from './mappa_raggio.js?v=10';
+import { creaScheda, righeFondo } from './scheda.js?v=13';
 import { creaPannello } from './pannello.js';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
 import { linkCondivisione, statoDaIndirizzo, vista as vistaDa, TAB } from './condividi.js?v=1';
@@ -384,7 +384,7 @@ async function avvio() {
   tabInc = creaTabIncidenti($('tp-incidenti'), { dati: incDati, onVia: id => { vaiA(id); },
     onMappa: ids => { if (map?.getLayer('pericolose')) { map.setFilter('pericolose', ['in', ['get', 'id'], ['literal', ids || []]]); map.setLayoutProperty('pericolose', 'visibility', ids ? 'visible' : 'none'); } else daEvidenziare = ids; } });
   tabPerc = creaTabPercorso($('tp-percorso'), { onMappa: o => mappaPerc?.imposta(o), onSonda: p => mappaPerc?.sonda(p), onAttesa: b => mappaPerc?.inAttesa(b), onAdatta: l => saltaAdatta ? (saltaAdatta = false) : mappaPerc?.adatta(l, () => ({ ...margini(), left: innerWidth > 640 ? 340 : 70 })) });   // a sinistra c'è la legenda: il percorso non ci finisce sotto
-  tabRag = creaTabRaggio($('tp-raggio'), { iniziale: iniziale?.rag && { lon: iniziale.rag.c?.[0], lat: iniziale.rag.c?.[1], budget: iniziale.rag.t ?? 15, v: iniziale.rag.v ?? 1.4, scale: iniziale.rag.s !== 0, profilo: iniziale.rag.p ?? 'medio' }, onColori: c => mappaRag?.colori(c), onRilascia: (x, y) => { const r = map.getCanvas().getBoundingClientRect(), t = document.elementFromPoint(x, y); if (t === map.getCanvas() || t?.closest('.maplibregl-marker')) tabRag.clic(map.unproject([x - r.left, y - r.top])); }, onMappa: o => mappaRag?.imposta(o), onAttesa: b => mappaRag?.inAttesa(b), onAdatta: fc => { if (saltaAdatta) { saltaAdatta = false; return; } const b = new maplibregl.LngLatBounds(); fc.features.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c))); map.fitBounds(b, { padding: { ...margini(), left: innerWidth > 640 ? 340 : 70 }, maxZoom: 17 }); } });
+  tabRag = creaTabRaggio($('tp-raggio'), { tabella: $('rag-tabella'), infoVia: id => { const v = perId.get(id); if (!v) return null; const f = righeFondo(v, TIPI, fmt).righe; return { nome: v.nome, categoria: v.categoria, tipo: f[0][1], fondo: [f[1][1], f[2][1]].filter(x => x !== 'non rilevata').join(' · ') || 'non rilevato' }; }, onElenco: c => { const bt = $('b-tabella'); if (bt) bt.hidden = !c; map?.resize?.(); }, territori: () => geo.features, iniziale: iniziale?.rag && { lon: iniziale.rag.c?.[0], lat: iniziale.rag.c?.[1], budget: iniziale.rag.t ?? 15, v: iniziale.rag.v ?? 1.4, scale: iniziale.rag.s !== 0, profilo: iniziale.rag.p ?? 'medio' }, onColori: c => mappaRag?.colori(c), onRilascia: (x, y) => { const r = map.getCanvas().getBoundingClientRect(), t = document.elementFromPoint(x, y); if (t === map.getCanvas() || t?.closest('.maplibregl-marker')) tabRag.clic(map.unproject([x - r.left, y - r.top])); }, onMappa: o => mappaRag?.imposta(o), onAttesa: b => mappaRag?.inAttesa(b), onAdatta: fc => { if (saltaAdatta) { saltaAdatta = false; return; } const b = new maplibregl.LngLatBounds(); fc.features.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c))); map.fitBounds(b, { padding: { ...margini(), left: innerWidth > 640 ? 340 : 70 }, maxZoom: 17 }); } });
   misura = creaMisura('', { onApri: () => pannello.imposta(true), onTab: id => { if (id === 'accessibilita') tabAcc.mostra(); if (id === 'incidenti') tabInc.mostra(); else tabInc.nascondi(); if (id === 'isocrone') tabIso.mostra(); else { tabIso.nascondi(); mappaIso?.nascondi(); } if (id === 'percorso') { mappaPerc?.mostra(); tabPerc.mostra(); } else { tabPerc.nascondi(); mappaPerc?.nascondi(); } if (id === 'raggio') { mappaRag?.mostra(); tabRag.mostra(); } else { tabRag.nascondi(); mappaRag?.nascondi(); } } });
   map = new maplibregl.Map({
     container: 'mappa', hash: !iniziale?.c, ...(iniziale?.c ? { center: iniziale.c, zoom: iniziale.z ?? 14, bearing: iniziale.b ?? 0, pitch: iniziale.p ?? 0 } : { bounds: VISTA_BASE.bbox, fitBoundsOptions: { padding: paddingHome() } }), maxBounds: LIMITE, maxZoom: 19, attributionControl: { compact: true },
@@ -516,7 +516,7 @@ async function avvio() {
     map.on('mouseleave', 'bersaglio', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
     mappaIso = creaMappaIsocrone(map, { prima, davanti: 'f-pannello' });
     mappaPerc = creaMappaPercorso(map, { davanti: 'f-pannello', onClick: ll => tabPerc.clic(ll) });
-    mappaRag = creaMappaRaggio(map, { davanti: 'f-pannello', onClick: ll => tabRag.clic(ll), onSposta: (ll, fin) => tabRag.sposta(ll, fin) });
+    mappaRag = creaMappaRaggio(map, { descrivi: (k, ll) => tabRag.descrivi(k, ll), davanti: 'f-pannello', onClick: ll => tabRag.clic(ll), onSposta: (ll, fin) => tabRag.sposta(ll, fin) });
     if (!$('tp-raggio').hidden) { mappaRag.mostra(); tabRag.mostra(); }
     else if (!iniziale && new URLSearchParams(location.search).has('raggio')) { pannello.imposta(true); $('tab-raggio').click(); }      // link condiviso: apre il tab e ricalcola
     if (!$('tp-percorso').hidden) { mappaPerc.mostra(); tabPerc.mostra(); }      // tab aperta prima della fine del caricamento della mappa
@@ -628,6 +628,7 @@ function creaBarraMappa(mappa, home, info) {
     gps: '<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>',
     piu: '<path d="M12 5v14M5 12h14"/>', meno: '<path d="M5 12h14"/>',
     cond: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/>',
+    tabella: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     sat: '<path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5"/>',
     aree: '<path d="M3 8l9-5 9 5v8l-9 5-9-5zM8 12h8"/>',
@@ -679,6 +680,7 @@ function creaBarraMappa(mappa, home, info) {
   const azioni = [
     bottone('cond', 'Condividi: copia il link a questa vista', condividiVista),
     bottone('schermo', 'Schermo intero', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
+    bottone('tabella', 'Mostra o nascondi la tabella delle strade raggiunte', () => { const t = $('rag-tabella'), c = t.classList.toggle('chiusa'); b.tabella.setAttribute('aria-pressed', String(!c)); mappa.resize(); }),
     bottone('info', 'Guida, fonti e credits', () => info.apri('guida')),
   ];
 
@@ -695,6 +697,7 @@ function creaBarraMappa(mappa, home, info) {
   const riga = document.createElement('div'); riga.className = 'bm-riga-alta';
   riga.append(nav, liv);
   el.append(riga, gruppo('Azioni', azioni, 'bm-azioni'));
+  b.tabella.id = 'b-tabella'; b.tabella.hidden = true; b.tabella.setAttribute('aria-pressed', 'true');
   const mostraBussola = () => nav.classList.toggle('ruotata', Math.abs(mappa.getBearing()) > 1 || mappa.getPitch() > 1);
   mappa.on('rotate', mostraBussola); mappa.on('pitch', mostraBussola); mostraBussola();
   const ago = b.bussola.querySelector('.ago');

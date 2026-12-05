@@ -552,7 +552,9 @@ body{grid-template-rows:minmax(0,1fr)}
 .fasce-leg{display:flex;flex-wrap:wrap;gap:.1rem .6rem;margin:.25rem .5rem 0;font-size:.6875rem;color:var(--mute);font-variant-numeric:tabular-nums}
 
 /* Tab «Percorso» */
-.perc-lim{display:flex;justify-content:space-between;font-size:.8125rem;margin:.5rem 0 .125rem}
+.perc-lim{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.8125rem;margin:.5rem 0 .125rem}
+.rag-et-slider{display:inline-flex;align-items:center;gap:.375rem}
+.rag-et-slider svg{flex:none;color:var(--acc)}
 #perc-limite{width:100%;accent-color:var(--acc)}
 .perc-ris{margin-top:.5rem}
 .perc-grafico{margin-top:.5rem}
@@ -616,3 +618,23 @@ body{grid-template-rows:minmax(0,1fr)}
   .barra-mappa .bm-menu .bm-riga{min-height:var(--tocco,2.5rem)}
 }
 @media (max-width:640px){.bm-riga-alta{flex-wrap:wrap;justify-content:flex-end}}
+
+/* Dove arrivo: tabella delle strade raggiunte sotto la mappa (riga propria: la mappa si accorcia, nulla viene coperto) e accanto al pannello destro */
+.area{grid-template-rows:minmax(0,1fr) auto}
+.area>.dx{grid-row:1/-1}
+.rag-basso{grid-column:1;grid-row:2;min-width:0;max-height:32vh;display:flex;flex-direction:column;background:#fffffa;border-top:1px solid var(--line);padding:.5rem .75rem .6rem}
+.rag-basso[hidden],.rag-basso.chiusa{display:none}
+.rag-elenco-t{margin:0 0 .35rem;font-size:.875rem;font-weight:600}
+.rag-elenco-scorri{flex:1;min-height:0;overflow:auto;margin:0}
+.rag-basso .misura-tab thead th{position:sticky;top:0;background:#fffffa}
+.rag-basso>button{align-self:flex-start;margin-top:.4rem}
+@media (max-width:640px){.rag-basso,#b-tabella{display:none!important}}
+/* Pulsante tabella: da premuto fondo arancio, icona scura (la regola generica la renderebbe bianca su bianco) */
+.barra-mappa .bm-gruppo #b-tabella[aria-pressed=true]{background:#f0a03038;color:#8a4b1f;box-shadow:inset 0 0 0 1.5px #f0a030}
+.barra-mappa .bm-gruppo #b-tabella[hidden]{display:none}
+.rag-basso .misura-tab td,.rag-basso .misura-tab th{white-space:nowrap}
+.rag-basso .misura-tab tbody th{white-space:normal;min-width:11rem}
+.rag-basso .rag-partenza th,.rag-basso .rag-partenza td{background:#f0a0302b;font-weight:600}
+.rag-elenco-testa{display:flex;align-items:center;gap:.5rem;margin:0 0 .35rem}
+.rag-elenco-testa .rag-elenco-t{margin:0;flex:1}
+.rag-scarica{padding:.2rem .6rem;font-size:.75rem}

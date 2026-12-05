@@ -22,12 +22,12 @@ export function geoRaggio(g, archi, budget_s) {
   const features = archi.map(([k, tu, tv]) => {
     const t = Number.isFinite(tu) && Number.isFinite(tv) ? (tu + tv) / 2 : Math.min(tu, tv), f = g.geom[k], coordinates = [];
     for (let i = 0; i < f.length; i += 2) coordinates.push([f[i], f[i + 1]]);
-    return { type: 'Feature', properties: { c: classeMinuti(t, budget_s) }, geometry: { type: 'LineString', coordinates } };
+    return { type: 'Feature', properties: { c: classeMinuti(t, budget_s), k }, geometry: { type: 'LineString', coordinates } };
   });
   return { type: 'FeatureCollection', features };
 }
 
-export function creaMappaRaggio(map, { davanti, onClick, onSposta } = {}) {
+export function creaMappaRaggio(map, { davanti, onClick, onSposta, descrivi } = {}) {
   let coloriCorr = COLORI_RAGGIO, pronto = false, attivo = false, attesa = false, trascina = false, marcatore = null, ultimo = null, richiesta = 0;
   const vis = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   const ID = ['rag-bordo', 'rag-linea'];
@@ -47,17 +47,29 @@ export function creaMappaRaggio(map, { davanti, onClick, onSposta } = {}) {
     // Omino stile Pegman di Google Earth: testa tonda, busto con braccia, gambe; i piedi stanno sul punto.
     e.innerHTML = '<svg viewBox="0 0 26 40" width="26" height="40" aria-hidden="true" style="pointer-events:none;display:block"><g fill="#f4a21c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><circle cx="13" cy="6.5" r="5"/><path d="M13 13c-3 0-5.6 1.3-6.6 3.6L4.6 22.4a1.7 1.7 0 0 0 3.2 1l1.5-4.4.4 5.4-1.9 11.8a1.9 1.9 0 0 0 3.7.5L13 28.2l2.5 8.5a1.9 1.9 0 0 0 3.7-.5l-1.9-11.8.4-5.4 1.5 4.4a1.7 1.7 0 0 0 3.2-1l-1.8-5.8C18.600 14.300 16 13 13 13z"/></g></svg>';
     marcatore = new maplibregl.Marker({ element: e, draggable: true, anchor: 'bottom' });
-    marcatore.on('dragstart', () => { trascina = true; e.style.cursor = 'grabbing'; });
+    marcatore.on('dragstart', () => { trascina = true; pop.remove(); e.style.cursor = 'grabbing'; });
     marcatore.on('drag', () => { ultimo = marcatore.getLngLat(); if (!richiesta) richiesta = requestAnimationFrame(() => { richiesta = 0; onSposta?.(ultimo, false); }); });
     marcatore.on('dragend', () => { trascina = false; e.style.cursor = 'grab'; cancelAnimationFrame(richiesta); richiesta = 0; onSposta?.(marcatore.getLngLat(), true); });
     map.on('click', e => { if (attivo && attesa) onClick?.(e.lngLat); });
+    // Tooltip sulle strade raggiunte: solo con l'omino fermo (mai durante il trascinamento). Testo con nodi, mai HTML.
+    const pop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: '260px', className: 'iso-tip' });
+    const chiudi = () => { pop.remove(); cursore(); };
+    map.on('mousemove', 'rag-linea', e => {
+      if (!attivo || trascina || !descrivi) return chiudi();
+      const k = e.features?.[0]?.properties?.k, r = k == null ? null : descrivi(+k, e.lngLat);
+      if (!r) return chiudi();
+      const box = document.createElement('div'), t = document.createElement('strong'); t.textContent = r.titolo; box.append(t);
+      for (const riga of r.righe) { const d = document.createElement('div'); d.textContent = riga; box.append(d); }
+      pop.setLngLat(e.lngLat).setDOMContent(box).addTo(map);
+    });
+    map.on('mouseleave', 'rag-linea', chiudi);
     pronto = true;
   }
   function cursore() { map.getCanvas().style.cursor = attivo && attesa ? 'crosshair' : ''; }
 
   return {
     mostra() { crea(); attivo = true; for (const id of ID) vis(id, true); if (ultimo) marcatore.setLngLat(ultimo).addTo(map); cursore(); },
-    nascondi() { attivo = false; attesa = false; if (pronto) { for (const id of ID) vis(id, false); marcatore.remove(); } cursore(); },
+    nascondi() { attivo = false; attesa = false; if (pronto) { pop.remove(); for (const id of ID) vis(id, false); marcatore.remove(); } cursore(); },
     colori(col) { coloriCorr = col; if (pronto) map.setPaintProperty('rag-linea', 'line-color', espressioneColore(col)); },
     inAttesa(b) { attesa = !!b; cursore(); },
     cattura: () => attivo && attesa,
