@@ -621,7 +621,8 @@ async function condividiVista() {
   mostraLink(url);
 }
 
-// Barra comandi della mappa: pulsanti tondi in riga (vista iniziale, posizione, zoom, condividi, fonti, schermo intero).
+// Barra strumenti della mappa: una colonna di icone (vetro) che si espande con le etichette.
+// Sezioni: navigazione e zoom · livelli (interruttori) · strumenti. Lo stato aperto/chiuso resta in localStorage.
 function creaBarraMappa(mappa, home, info) {
   const ico = {
     home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
@@ -630,74 +631,96 @@ function creaBarraMappa(mappa, home, info) {
     cond: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/>',
     tabella: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
-    sat: '<path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5"/>',
+    livelli: '<path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5"/>',
+    sat: '<path d="M13 7L9 3 5 7l4 4M17 11l4 4-4 4-4-4M8 12l4 4 6-6-4-4zM16 8l3-3M9 21a6 6 0 0 0-6-6"/>',
     aree: '<path d="M3 8l9-5 9 5v8l-9 5-9-5zM8 12h8"/>',
     rilievo: '<path d="M2 20l6-11 4 6 3-4 7 9zM8 9l2 3"/>',
     cubo: '<path d="M12 2l9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12L3 7"/>',
     bussola: '<g class="ago"><path d="M12 2.5l6.5 18-6.5-4.5-6.5 4.5z" fill="currentColor"/></g>',
     schermo: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    freccia: '<path d="M15 6l-6 6 6 6"/>',
   };
   const el = document.createElement('div');
   el.className = 'maplibregl-ctrl barra-mappa';
-  // Gerarchia: sempre a vista solo ciò che serve ogni momento (zoom, vista iniziale, posizione);
-  // i quattro livelli stanno dietro un solo pulsante «Livelli», con etichette; la bussola compare quando la mappa è ruotata.
+  el.setAttribute('role', 'toolbar'); el.setAttribute('aria-orientation', 'vertical'); el.setAttribute('aria-label', 'Strumenti della mappa');
   const b = {};
-  const bottone = (k, t, f, cl) => {
+  // Una voce: icona + etichetta (visibile a barra estesa; a barra chiusa è il suggerimento al passaggio del mouse).
+  const voce = (k, testo, f, { id, cl = '', interr = false, premuto } = {}) => {
     const bt = document.createElement('button');
-    bt.type = 'button'; bt.title = t; bt.setAttribute('aria-label', t); if (cl) bt.className = cl;
-    bt.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
+    bt.type = 'button'; bt.className = 'bm-voce ' + cl; bt.dataset.tip = testo; bt.setAttribute('title', '');   // title vuoto: tooltip.js non ne aggiunge uno nativo (la barra ha il suo) bt.setAttribute('aria-label', testo);
+    if (id) bt.id = id;
+    if (premuto !== undefined) bt.setAttribute('aria-pressed', premuto);
+    bt.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg><span class="bm-et">${testo}</span>` + (interr ? '<i class="sw" aria-hidden="true"></i>' : '');
     bt.addEventListener('click', f); b[k] = bt; return bt;
   };
-  const gruppo = (nome, bottoni, cl = '') => {
+  const sezione = (nome, voci, cl = '') => {
     const g = document.createElement('div');
-    g.className = 'bm-gruppo ' + cl; g.setAttribute('role', 'group'); g.setAttribute('aria-label', nome);
-    g.append(...bottoni); return g;
+    g.className = 'bm-sez ' + cl; g.setAttribute('role', 'group'); g.setAttribute('aria-label', nome);
+    const t = document.createElement('p'); t.className = 'bm-sez-t'; t.setAttribute('aria-hidden', 'true'); t.textContent = nome;
+    g.append(t, ...voci); return g;
   };
 
-  // Riga in alto: Livelli (con testo) · Condividi · Guida · Schermo intero
-  const liv = document.createElement('div'); liv.className = 'bm-livelli';
-  const bLiv = document.createElement('button');
-  bLiv.type = 'button'; bLiv.className = 'bm-liv-btn'; bLiv.id = 'bliv'; bLiv.title = 'Livelli della mappa'; bLiv.setAttribute('aria-expanded', 'false'); bLiv.setAttribute('aria-controls', 'bm-menu');
-  bLiv.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ico.sat}</svg><span>Livelli</span>`;
-  const menu = document.createElement('div'); menu.className = 'bm-menu'; menu.id = 'bm-menu'; menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', 'Livelli della mappa'); menu.hidden = true;
-  const livelli = [
-    ['sat', 'bsat', 'Satellite', 'Vista satellitare', () => attivaSatellite(!satellite), 'false'],
-    ['rilievo', 'brilievo', 'Rilievo colorato', 'Mostra o nascondi il rilievo colorato (solo carta di base)', () => attivaRilievoColorato(!rilievoOn), 'true'],
-    ['aree', 'baree', 'Aree pedonali', 'Mostra o nascondi aree pedonali e piazze', () => attivaAree(!areeOn), 'false'],
-    ['cubo', 'b3d', 'Vista 3D', 'Vista 3D', () => attiva3D(!modo3d), 'false'],
-  ];
-  for (const [k, id, testo, t, f, on] of livelli) {
-    const r = document.createElement('button');
-    r.type = 'button'; r.id = id; r.className = 'bm-riga'; r.title = t; r.setAttribute('aria-pressed', on);
-    r.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg><span>${testo}</span><i class="sw" aria-hidden="true"></i>`;
-    r.addEventListener('click', f); menu.append(r); b[k] = r;
-  }
-  const chiudiMenu = () => { menu.hidden = true; bLiv.setAttribute('aria-expanded', 'false'); };
-  bLiv.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; bLiv.setAttribute('aria-expanded', String(!menu.hidden)); });
-  document.addEventListener('click', e => { if (!liv.contains(e.target)) chiudiMenu(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { chiudiMenu(); bLiv.focus(); } });
-  liv.append(bLiv, menu);
-  const azioni = [
-    bottone('cond', 'Condividi: copia il link a questa vista', condividiVista),
-    bottone('schermo', 'Schermo intero', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
-    bottone('tabella', 'Mostra o nascondi la tabella delle strade raggiunte', () => { const t = $('rag-tabella'), c = t.classList.toggle('chiusa'); b.tabella.setAttribute('aria-pressed', String(!c)); mappa.resize(); }),
-    bottone('info', 'Guida, fonti e credits', () => info.apri('guida')),
-  ];
+  // Testata: la favicon del sito (al centro a barra chiusa) e titolo. La freccia a cavallo del bordo sinistro apre/chiude la barra.
+  el.id = 'barra-mappa';
+  const testa = document.createElement('div'); testa.className = 'bm-testa';
+  testa.innerHTML = '<span class="bm-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 19l6-9 4 5 5-9 5 13z" fill="currentColor" stroke="none"/></svg></span>'
+    + '<span class="bm-et bm-tit"><strong>Salite e discese</strong></span>';
+  const esp = document.createElement('button');
+  esp.type = 'button'; esp.className = 'bm-lato'; esp.setAttribute('title', ''); esp.setAttribute('aria-controls', 'barra-mappa');
+  esp.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ico.freccia}</svg>`;
+  const imposta = on => {
+    el.classList.toggle('esteso', on); esp.setAttribute('aria-expanded', String(on));
+    esp.setAttribute('aria-label', on ? 'Comprimi la barra degli strumenti' : 'Espandi la barra degli strumenti'); esp.dataset.tip = on ? 'Comprimi' : 'Espandi';
+    try { localStorage.setItem('analisi-strade-barra', on ? '1' : '0'); } catch { /* storage non disponibile */ }
+  };
+  let aperta = false; try { aperta = localStorage.getItem('analisi-strade-barra') === '1'; } catch { /* nessuna preferenza */ }
+  esp.addEventListener('click', () => imposta(!el.classList.contains('esteso')));
+  imposta(aperta);
 
-  // Colonna sotto: orientamento e zoom
-  const nav = gruppo('Navigazione e zoom', [
-    bottone('bussola', 'Riporta il nord in alto', () => mappa.easeTo({ bearing: 0, pitch: modo3d ? mappa.getPitch() : 0 }), 'bm-bussola'),
-    bottone('home', 'Torna alla vista iniziale', () => mappa.fitBounds(home.bbox, { padding: paddingHome(), bearing: 0, pitch: 0 })),
-    bottone('gps', 'Vai alla mia posizione', () => navigator.geolocation?.getCurrentPosition(
+  const nav = sezione('Navigazione', [
+    voce('bussola', 'Nord in alto', () => mappa.easeTo({ bearing: 0, pitch: modo3d ? mappa.getPitch() : 0 }), { cl: 'bm-bussola' }),
+    voce('home', 'Vista iniziale', () => mappa.fitBounds(home.bbox, { padding: paddingHome(), bearing: 0, pitch: 0 })),
+    voce('gps', 'La mia posizione', () => navigator.geolocation?.getCurrentPosition(
       p => mappa.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: Math.max(mappa.getZoom(), 15) }),
-      () => { b.gps.title = 'Posizione non disponibile'; })),
-    bottone('piu', 'Ingrandisci', () => mappa.zoomIn()),
-    bottone('meno', 'Riduci', () => mappa.zoomOut()),
+      () => { b.gps.dataset.tip = 'Posizione non disponibile'; b.gps.querySelector('.bm-et').textContent = 'Posizione non disponibile'; })),
+    voce('piu', 'Ingrandisci', () => mappa.zoomIn(), { cl: 'bm-zoom' }),
+    voce('meno', 'Riduci', () => mappa.zoomOut(), { cl: 'bm-zoom' }),
   ], 'bm-nav');
-  const riga = document.createElement('div'); riga.className = 'bm-riga-alta';
-  riga.append(nav, liv);
-  el.append(riga, gruppo('Azioni', azioni, 'bm-azioni'));
-  b.tabella.id = 'b-tabella'; b.tabella.hidden = true; b.tabella.setAttribute('aria-pressed', 'true');
+  // Livelli annidati: «Livelli» è la voce madre (freccia + numero dei livelli accesi), i quattro livelli sono figli con pallino.
+  const figlio = (k, testo, f, id, premuto) => {
+    const bt = voce(k, testo, f, { id, cl: 'bm-figlio', premuto });
+    bt.prepend(Object.assign(document.createElement('i'), { className: 'pt' }));   // pallino (desktop); l'icona resta per il telefono
+    return bt;
+  };
+  const figli = document.createElement('div');
+  figli.className = 'bm-figli'; figli.id = 'bm-figli'; figli.hidden = true;
+  figli.append(
+    figlio('sat', 'Satellite', () => attivaSatellite(!satellite), 'bsat', 'false'),
+    figlio('rilievo', 'Rilievo colorato', () => attivaRilievoColorato(!rilievoOn), 'brilievo', 'true'),
+    figlio('aree', 'Aree pedonali', () => attivaAree(!areeOn), 'baree', 'false'),
+    figlio('cubo', 'Vista 3D', () => attiva3D(!modo3d), 'b3d', 'false'));
+  const madre = voce('livelli', 'Livelli', () => {
+    if (!matchMedia('(max-width:640px)').matches && !el.classList.contains('esteso')) { imposta(true); figli.hidden = false; }   // a barra chiusa: apre la barra e i livelli
+    else figli.hidden = !figli.hidden;
+    madre.setAttribute('aria-expanded', String(!figli.hidden));
+  }, { id: 'bliv', cl: 'bm-madre' });
+  madre.setAttribute('aria-expanded', 'false'); madre.setAttribute('aria-controls', 'bm-figli');
+  madre.insertAdjacentHTML('beforeend', '<em class="bm-n" aria-hidden="true"></em><svg class="bm-fr" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>');
+  const contaAttivi = () => {
+    const n = figli.querySelectorAll('[aria-pressed=true]').length;
+    madre.querySelector('.bm-n').textContent = n || ''; madre.classList.toggle('conattivi', n > 0);
+  };
+  new MutationObserver(contaAttivi).observe(figli, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] }); contaAttivi();
+  const livelli = sezione('Livelli', [madre, figli], 'bm-liv');
+  const strumenti = sezione('Strumenti', [
+    voce('tabella', 'Tabella strade raggiunte', () => { const t = $('rag-tabella'), c = t.classList.toggle('chiusa'); b.tabella.setAttribute('aria-pressed', String(!c)); mappa.resize(); }, { id: 'b-tabella', premuto: 'true' }),
+    voce('cond', 'Condividi la vista', condividiVista),
+    voce('schermo', 'Schermo intero', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), { cl: 'bm-schermo' }),
+    voce('info', 'Guida e fonti', () => info.apri('guida')),
+  ], 'bm-str');
+  b.tabella.hidden = true;
+  if (matchMedia('(max-width:640px)').matches) { $('rag-tabella').classList.add('chiusa'); b.tabella.setAttribute('aria-pressed', 'false'); }   // telefono: il foglio parte chiuso
+  el.append(testa, esp, nav, livelli, strumenti);
   const mostraBussola = () => nav.classList.toggle('ruotata', Math.abs(mappa.getBearing()) > 1 || mappa.getPitch() > 1);
   mappa.on('rotate', mostraBussola); mappa.on('pitch', mostraBussola); mostraBussola();
   const ago = b.bussola.querySelector('.ago');

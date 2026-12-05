@@ -270,13 +270,6 @@ body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto mi
 .inc-serie i{flex:1;background:#b3261e;border-radius:1px;min-width:3px}
 .inc-serie i.inc-manca{background:repeating-linear-gradient(45deg,#d8d8d8 0 2px,#f2f2f2 2px 4px)}
 @media (max-width:520px){.inc-anni{gap:.125rem}}
-.barra-mappa{display:flex;gap:.5rem;background:none!important;box-shadow:none!important;margin:.5rem .5rem 0 0!important}
-.barra-mappa button{width:2.4rem;height:2.4rem;border:0;border-radius:50%;background:#fff;color:#222;box-shadow:0 1px 4px #1b22302e;display:grid;place-items:center;cursor:pointer;padding:0}
-.barra-mappa button:hover{background:#fff;background-image:linear-gradient(#f0a03038,#f0a03038)}
-.barra-mappa button:focus-visible{outline:2px solid #f0a030;outline-offset:2px}
-.barra-mappa svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.barra-mappa button[aria-pressed=true]{background:#f0a030;background-image:none;color:#fff}
-.barra-mappa button[aria-pressed=true]:hover{background:#e0961f}
 .leg-sez{margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:.25rem}
 .leg-sez label{display:flex;align-items:center;gap:.5rem;cursor:pointer}
 .leg-sez .interr span{margin-right:auto}
@@ -339,7 +332,7 @@ input:focus-visible{outline:none;box-shadow:var(--anello)}
   #risultati li,.combo li{padding-block:.75rem;min-height:var(--tocco);align-items:center}
   .legenda button{min-height:var(--tocco);padding-block:.25rem}
   .legenda .interr{min-height:var(--tocco)}
-  .barra-mappa button,#b-cerca-x,.info-testa button,#info-cima,.dx-chiudi{width:var(--tocco);height:var(--tocco)}
+  #b-cerca-x,.info-testa button,#info-cima,.dx-chiudi{width:var(--tocco);height:var(--tocco)}
   #b-filtri{width:var(--tocco);height:var(--tocco)}
   .chip button{width:var(--tocco);height:var(--tocco);margin:-.75rem -.5rem -.75rem 0;background:none}
   .chip button::before{width:.7rem;height:.7rem;top:calc(50% - .35rem);left:calc(50% - .35rem)}
@@ -371,10 +364,6 @@ input:focus-visible{outline:none;box-shadow:var(--anello)}
 /* niente movimento se richiesto */
 /* La mappa è esclusa: con «movimento ridotto» attivo (Windows con animazioni spente) la regola universale rompeva il trascinamento di MapLibre. */
 @media (prefers-reduced-motion:reduce){*:not(.maplibregl-map,.maplibregl-map *),*::before:not(.maplibregl-map *),*::after:not(.maplibregl-map *){animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-/* barra strumenti: 9 pulsanti non devono uscire dallo schermo */
-.barra-mappa{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 1.2rem)}
-@media (max-width:640px){.barra-mappa{gap:.25rem}.barra-mappa button{width:2.25rem;height:2.25rem}}
-@media (max-width:640px) and (pointer:coarse){.barra-mappa{max-width:calc(5*var(--tocco) + 4*.3rem)}}
 /* logo e coordinate: respiro e niente sovrapposizioni con la barra di ricerca */
 .logo-ods{margin-bottom:14px}
 @media (max-width:640px){
@@ -407,8 +396,7 @@ body{font-size:var(--t-m);line-height:1.45;font-feature-settings:"tnum" 1,"cv11"
 .sottotitolo{margin:0;margin-left:.25rem;padding-left:1rem;border-left:1px solid var(--line);font-size:var(--t-s);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:760px){.sottotitolo{display:none}.testata h1{font-size:1.05rem}}
 /* superfici flottanti: una sola ombra, raggi della scala */
-.legenda,.pillola,.linguetta,.barra-mappa button,#risultati,.combo ul,#info-cima{box-shadow:var(--ombra)}
-.barra-mappa button{box-shadow:var(--ombra-s)}
+.legenda,.pillola,.linguetta,#risultati,.combo ul,#info-cima{box-shadow:var(--ombra)}
 .legenda{border-radius:var(--r-m);background:#fffffff2;padding:.5rem .75rem;border-color:#1b22301a}
 #risultati,.combo ul{border-radius:var(--r-m);border-color:#1b22301a}
 .legenda .legenda-tit,.legenda strong{letter-spacing:-.005em}
@@ -462,14 +450,12 @@ body{font-size:var(--t-m);line-height:1.45;font-feature-settings:"tnum" 1,"cv11"
 .schede-app{display:none}
 @media (max-width:640px){
   :root{--h-tab:calc(3.5rem + env(safe-area-inset-bottom))}
-  .schede-app{position:fixed;z-index:9;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(4.75rem,1fr);overflow-x:auto;scrollbar-width:none;height:var(--h-tab);padding:0 max(.25rem,env(safe-area-inset-left)) env(safe-area-inset-bottom) max(.25rem,env(safe-area-inset-right));background:#fffffff7;border-top:1px solid #1b22301f;box-shadow:0 -4px 16px #1b223012}
-  .schede-app button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;min-width:0;border:0;background:none;color:var(--mute);font:inherit;font-size:.75rem;font-weight:600;line-height:1;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .schede-app{position:fixed;z-index:9;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:hidden;height:var(--h-tab);padding:0 max(.125rem,env(safe-area-inset-left)) env(safe-area-inset-bottom) max(.125rem,env(safe-area-inset-right));background:#fffffff7;border-top:1px solid #1b22301f;box-shadow:0 -4px 16px #1b223012}
+  .schede-app button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3125rem;min-width:0;padding:0 .0625rem;border:0;background:none;color:var(--mute);font:inherit;font-size:.65625rem;font-weight:600;line-height:1.1;letter-spacing:-.015em;text-align:center;text-wrap:balance;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .schede-app svg{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
   .schede-app button[aria-current=true]{color:var(--acc)}
   .schede-app button[aria-current=true] svg{stroke-width:2.1}
   .schede-app button[aria-current=true]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--acc)}
-  /* gli strumenti della mappa tornano in alto a destra, in colonna */
-  .barra-mappa{flex-direction:column;flex-wrap:nowrap;align-items:flex-end;gap:.5rem;max-width:none!important}
   /* la linguetta sul bordo è sostituita dalla barra a schede */
   .linguetta{display:none}
   .barra{bottom:calc(var(--h-tab) + .7rem)}
@@ -477,7 +463,6 @@ body{font-size:var(--t-m);line-height:1.45;font-feature-settings:"tnum" 1,"cv11"
   .maplibregl-ctrl-bottom-right{bottom:calc(var(--h-tab) + 4.4rem)}
   .maplibregl-ctrl-bottom-left{bottom:var(--h-tab)}
 }
-@media (max-width:640px) and (max-height:560px){.barra-mappa button[aria-label="Ingrandisci"],.barra-mappa button[aria-label="Riduci"]{display:none}}
 
 /* ===== Mobile: la scheda è un foglio dal basso, una sezione alla volta (v40) ===== */
 .dx-sheet-testa{display:none}
@@ -588,36 +573,6 @@ body{grid-template-rows:minmax(0,1fr)}
 .dlg-link::backdrop{background:#1b223055}
 .dlg-link p{margin:0 0 .5rem}.dlg-link input{width:100%;padding:.5rem;border:1px solid var(--line);border-radius:8px;font:inherit;margin-bottom:.5rem}
 
-/* ===== Barra della mappa: riga in alto (Livelli · azioni) + colonna di navigazione, v71 ===== */
-.barra-mappa{display:flex;flex-direction:column;align-items:flex-end;flex-wrap:nowrap;gap:.5rem;max-width:none}
-.bm-riga-alta{display:flex;align-items:flex-start;gap:.5rem}
-.bm-gruppo{display:flex;gap:.125rem;padding:.1875rem;border-radius:999px;background:#fffffff2;box-shadow:var(--ombra-s)}
-.bm-azioni{flex-direction:column}
-.barra-mappa .bm-gruppo button{width:2.25rem;height:2.25rem;background:none;box-shadow:none}
-.barra-mappa .bm-gruppo button:hover{background:#f0a03038}
-.barra-mappa .bm-bussola{display:none}
-.bm-nav.ruotata .bm-bussola{display:grid}
-.bm-livelli{position:relative}
-.barra-mappa .bm-liv-btn{width:auto;height:2.625rem;display:flex;align-items:center;gap:.5rem;padding:0 1rem 0 .75rem;border-radius:999px;background:#fffffff2;box-shadow:var(--ombra-s);font:inherit;font-size:.875rem;font-weight:600;color:#222}
-.barra-mappa .bm-liv-btn:hover{background:#fff;background-image:linear-gradient(#f0a03038,#f0a03038)}
-.barra-mappa .bm-liv-btn[aria-expanded=true]{background:#f0a030;background-image:none;color:#fff}
-.bm-menu{position:absolute;top:calc(100% + .5rem);right:0;min-width:15rem;padding:.375rem;border-radius:var(--r-m,14px);background:#fffffff7;box-shadow:var(--ombra);display:flex;flex-direction:column;gap:.125rem}
-.bm-menu[hidden]{display:none}
-.barra-mappa .bm-menu .bm-riga{width:100%;height:auto;min-height:2.5rem;display:flex;align-items:center;gap:.75rem;padding:.375rem .625rem;border-radius:var(--r-s);background:none;box-shadow:none;font:inherit;font-size:.875rem;color:#222;text-align:left}
-.barra-mappa .bm-menu .bm-riga:hover{background:#f0a03030}
-.barra-mappa .bm-menu .bm-riga span{flex:1}
-.barra-mappa .bm-menu .bm-riga[aria-pressed=true]{background:none;color:#222}
-.bm-riga .sw{flex:none;position:relative;width:2rem;height:1.125rem;border-radius:999px;background:#c5c8d0;transition:background .15s}
-.bm-riga .sw::after{content:"";position:absolute;top:2px;left:2px;width:calc(1.125rem - 4px);height:calc(1.125rem - 4px);border-radius:50%;background:#fff;transition:transform .15s}
-.bm-riga[aria-pressed=true] .sw{background:#f0a030}
-.bm-riga[aria-pressed=true] .sw::after{transform:translateX(.875rem)}
-@media (max-width:640px){
-  .barra-mappa .bm-gruppo button{width:var(--tocco,2.25rem);height:var(--tocco,2.25rem)}
-  .barra-mappa .bm-liv-btn{height:calc(var(--tocco,2.25rem) + .375rem)}
-  
-  .barra-mappa .bm-menu .bm-riga{min-height:var(--tocco,2.5rem)}
-}
-@media (max-width:640px){.bm-riga-alta{flex-wrap:wrap;justify-content:flex-end}}
 
 /* Dove arrivo: tabella delle strade raggiunte sotto la mappa (riga propria: la mappa si accorcia, nulla viene coperto) e accanto al pannello destro */
 .area{grid-template-rows:minmax(0,1fr) auto}
@@ -628,13 +583,160 @@ body{grid-template-rows:minmax(0,1fr)}
 .rag-elenco-scorri{flex:1;min-height:0;overflow:auto;margin:0}
 .rag-basso .misura-tab thead th{position:sticky;top:0;background:#fffffa}
 .rag-basso>button{align-self:flex-start;margin-top:.4rem}
-@media (max-width:640px){.rag-basso,#b-tabella{display:none!important}}
-/* Pulsante tabella: da premuto fondo arancio, icona scura (la regola generica la renderebbe bianca su bianco) */
-.barra-mappa .bm-gruppo #b-tabella[aria-pressed=true]{background:#f0a03038;color:#8a4b1f;box-shadow:inset 0 0 0 1.5px #f0a030}
-.barra-mappa .bm-gruppo #b-tabella[hidden]{display:none}
+
 .rag-basso .misura-tab td,.rag-basso .misura-tab th{white-space:nowrap}
 .rag-basso .misura-tab tbody th{white-space:normal;min-width:11rem}
 .rag-basso .rag-partenza th,.rag-basso .rag-partenza td{background:#f0a0302b;font-weight:600}
 .rag-elenco-testa{display:flex;align-items:center;gap:.5rem;margin:0 0 .35rem}
 .rag-elenco-testa .rag-elenco-t{margin:0;flex:1}
 .rag-scarica{padding:.2rem .6rem;font-size:.75rem}
+
+/* ===== Barra strumenti della mappa (v80): colonna di icone a vetro, si espande con le etichette ===== */
+.barra-mappa{display:flex;flex-direction:column;gap:.125rem;width:3rem;padding:.375rem;margin:.5rem .5rem 0 0!important;border-radius:1.5rem;
+  background:#fffffff0!important;border:1px solid #1b22301a;box-shadow:var(--ombra)!important;transition:width .2s ease}
+@supports (backdrop-filter:blur(1px)){.barra-mappa{background:#ffffffb8!important;-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}}
+.barra-mappa.esteso{width:13.5rem}
+/* la linguetta «Scheda» sta sul bordo destro a metà altezza: la barra le lascia il posto (solo dove la linguetta c'è) */
+@media (min-width:641px){.barra-mappa{margin-right:2.25rem!important}}
+.barra-mappa button{position:relative;display:flex;align-items:center;gap:.75rem;width:100%;height:2.25rem;padding:0 .5625rem;border:0;border-radius:1.125rem;background:none;color:var(--ink);font:inherit;font-size:var(--t-s);font-weight:600;text-align:left;white-space:nowrap;cursor:pointer;box-shadow:none}
+.barra-mappa button:hover{background:var(--acc-s)}
+.barra-mappa button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.barra-mappa svg{flex:none;width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.barra-mappa .bm-et{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .15s}
+.barra-mappa.esteso .bm-et{opacity:1}
+.barra-mappa:not(.esteso) .bm-et{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* sezioni: separatore sottile a barra chiusa, titolo a barra estesa */
+.bm-sez{display:flex;flex-direction:column;gap:.125rem;margin-top:.25rem;padding-top:.25rem;border-top:1px solid var(--line)}
+.bm-sez-t{display:none;margin:.125rem .5625rem .125rem;font-size:var(--t-xs);font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.barra-mappa.esteso .bm-sez-t{display:block}
+.bm-nav:not(.ruotata) .bm-bussola{display:none}
+/* voce attiva: tinta e icona del teal, pallino come nella barra di riferimento */
+.barra-mappa button[aria-pressed=true]{background:var(--acc-s);color:var(--acc)}
+.barra-mappa button[aria-pressed=true]:hover{background:#1f6f8b33}
+.barra-mappa:not(.esteso) button[aria-pressed=true]::after{content:"";position:absolute;top:.3rem;right:.3rem;width:.4375rem;height:.4375rem;border-radius:50%;background:var(--warm);border:1.5px solid #fff}
+.barra-mappa #b-tabella[hidden]{display:none}
+.barra-mappa:not(.esteso) .sw{display:none}
+/* suggerimento a barra chiusa */
+.barra-mappa:not(.esteso) button:hover::before,.barra-mappa:not(.esteso) button:focus-visible::before{content:attr(data-tip);position:absolute;right:calc(100% + .625rem);top:50%;transform:translateY(-50%);padding:.25rem .625rem;border-radius:var(--r-s);background:var(--ink);color:#fff;font-size:var(--t-xs);font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:var(--ombra-s)}
+/* schermi bassi: la colonna scorre invece di uscire dalla mappa */
+@media (max-height:700px){.barra-mappa{max-height:calc(100% - 1rem);overflow-y:auto;scrollbar-width:none}.barra-mappa button:not(.bm-figlio)::before{display:none!important}}
+@media (prefers-reduced-motion:reduce){.barra-mappa,.bm-esp svg,.barra-mappa .bm-et{transition:none}}
+/* telefono: solo icone (la barra a schede in basso porta già le sezioni); zoom a due dita, schermo intero superfluo */
+@media (max-width:640px){
+  .barra-mappa{width:calc(var(--tocco) + .75rem)!important;max-height:calc(100% - var(--h-tab) - 5rem);overflow-y:auto;scrollbar-width:none}
+  .barra-mappa button{height:var(--tocco);border-radius:calc(var(--tocco)/2);padding:0 .6875rem}
+  .bm-esp,.barra-mappa button:not(.bm-figlio)::before{display:none!important}
+  .barra-mappa .bm-et{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0}
+  .barra-mappa .bm-sez-t,.barra-mappa .sw{display:none}
+}
+
+/* v81: testata con la favicon e livelli annidati */
+.bm-esp{height:2.75rem!important;margin-bottom:.125rem}
+.bm-logo{flex:none;display:grid;place-items:center;width:2rem;height:2rem;margin-left:-.25rem;border-radius:.625rem;background:var(--acc-s);color:var(--acc)}
+.bm-logo svg{width:1.25rem;height:1.25rem}
+.bm-tit{display:flex;flex-direction:column;line-height:1.15}
+.bm-tit strong{font-size:var(--t-m);font-weight:600;letter-spacing:-.01em}
+.bm-tit small{font-size:var(--t-xs);font-weight:500;color:var(--mute)}
+.bm-fr{flex:none;width:1rem;height:1rem;color:var(--mute);transition:transform .2s}
+.bm-esp .bm-fr{display:none}
+.barra-mappa.esteso .bm-esp .bm-fr{display:block;transform:rotate(180deg)}
+.bm-madre .bm-fr{transition:transform .2s}
+.bm-madre[aria-expanded=false] .bm-fr{transform:rotate(180deg)}
+.barra-mappa:not(.esteso) .bm-madre .bm-fr,.barra-mappa:not(.esteso) .bm-n{display:none}
+.bm-n{flex:none;min-width:1.25rem;padding:0 .3rem;border-radius:999px;background:var(--acc-s);color:var(--acc);font-style:normal;font-size:var(--t-xs);font-weight:600;line-height:1.25rem;text-align:center}
+.bm-n:empty{display:none}
+.barra-mappa:not(.esteso) .bm-madre.conattivi::after{content:"";position:absolute;top:.3rem;right:.3rem;width:.4375rem;height:.4375rem;border-radius:50%;background:var(--warm);border:1.5px solid #fff}
+/* figli: linea guida a sinistra, pallino di stato (pieno = acceso) */
+.bm-figli{position:relative;display:flex;flex-direction:column;gap:.0625rem;margin:.0625rem 0 .125rem 1.1875rem;padding-left:.25rem}
+.bm-figli[hidden]{display:none}
+.barra-mappa:not(.esteso) .bm-figli{display:none}
+.bm-figli::before{content:"";position:absolute;left:0;top:0;bottom:1.125rem;border-left:1px solid var(--line)}
+.barra-mappa .bm-figlio{height:2rem;padding-left:1rem;gap:.625rem;font-weight:500}
+.barra-mappa .bm-figlio::after{display:none!important}
+.bm-figlio::before{content:"";position:absolute;left:-.25rem;top:50%;width:.75rem;border-top:1px solid var(--line)}
+.bm-figlio .pt{flex:none;width:.5rem;height:.5rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px #9aa0ad;background:none}
+.barra-mappa .bm-figlio[aria-pressed=true]{background:none;color:var(--ink);font-weight:600}
+.barra-mappa .bm-figlio[aria-pressed=true]:hover{background:var(--acc-s)}
+.bm-figlio[aria-pressed=true] .pt{background:var(--warm);box-shadow:none}
+@media (max-width:640px){
+  .bm-esp,.bm-figlio .pt,.bm-n,.bm-madre .bm-fr{display:none!important}
+  /* livelli annidati anche sul telefono: «Livelli» apre/chiude i figli, rientrati con la linea guida */
+  .bm-figli,.barra-mappa:not(.esteso) .bm-figli{display:flex;margin:.0625rem 0 .125rem .5rem;padding-left:.25rem}
+  .bm-figli[hidden],.barra-mappa:not(.esteso) .bm-figli[hidden]{display:none}
+  .bm-figli::before{display:block;left:0;top:.25rem;bottom:.25rem}
+  .bm-figlio::before{display:block;left:-.25rem;width:.375rem}
+  .bm-figlio svg{display:block}
+  .barra-mappa .bm-figlio{height:calc(var(--tocco) - .25rem);padding:0 .5rem;font-weight:600}
+  .barra-mappa .bm-figlio[aria-pressed=true]{background:var(--acc-s);color:var(--acc)}
+  .barra-mappa .bm-madre[aria-expanded=true]{background:var(--acc-s);color:var(--acc)}
+  .barra-mappa .bm-madre.conattivi::after{content:"";position:absolute;top:.3rem;right:.3rem;width:.4375rem;height:.4375rem;border-radius:50%;background:var(--warm);border:1.5px solid #fff}
+  .barra-mappa .bm-madre[aria-expanded=true].conattivi::after{display:none}
+}
+
+/* v83: logo centrato; freccia di apertura a cavallo del bordo sinistro */
+.bm-esp{display:none!important}
+.bm-testa{display:flex;align-items:center;gap:.75rem;height:2.75rem;padding:0 .1875rem;margin-bottom:.125rem}
+.bm-logo{margin-left:0!important}
+.barra-mappa:not(.esteso) .bm-testa{justify-content:center;padding:0}
+.barra-mappa .bm-lato{position:absolute;left:-.875rem;top:.875rem;width:1.75rem;height:1.75rem;padding:0;justify-content:center;border-radius:50%;background:#fff;color:var(--ink);border:1px solid #1b22301f;box-shadow:var(--ombra-s);z-index:1}
+.barra-mappa .bm-lato:hover{background:#f1f5f7}
+.barra-mappa .bm-lato svg{width:.9375rem;height:.9375rem;transition:transform .2s}
+.barra-mappa.esteso .bm-lato svg{transform:rotate(180deg)}
+.barra-mappa:not(.esteso) button{justify-content:center;padding-inline:0}
+@media (max-width:640px){.bm-testa,.bm-lato{display:none!important}}
+@media (max-height:700px){.barra-mappa.esteso{max-height:calc(100% - 1rem);overflow-y:auto;scrollbar-width:none}.barra-mappa:not(.esteso){max-height:none;overflow:visible}.barra-mappa.esteso .bm-lato{left:auto;right:.5rem;top:.6rem}}
+
+/* v84: favicon sempre tonda, vetro più marcato su tutta la barra */
+.bm-logo{border-radius:50%!important}
+.bm-tit small{display:none}
+.barra-mappa{background:#ffffff8c!important;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border-color:#ffffffb3}
+.barra-mappa .bm-lato{background:#ffffffd9;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.bm-sez{border-top-color:#1b223022}
+
+/* v85: i livelli figli hanno l'icona; il pallino di stato passa a destra; niente titolo doppio «Livelli» */
+.barra-mappa .bm-figlio{gap:.75rem;padding-left:.5rem}
+.bm-figlio .pt{order:3;margin-right:.25rem}
+.bm-figlio svg{width:1rem;height:1rem}
+.bm-liv .bm-sez-t{display:none!important}
+
+/* v86: tooltip della freccia sempre sul lato mappa (a sinistra), anche a barra aperta */
+.barra-mappa .bm-lato:hover::before,.barra-mappa .bm-lato:focus-visible::before{content:attr(data-tip);position:absolute;right:calc(100% + .5rem);left:auto;top:50%;transform:translateY(-50%);padding:.25rem .625rem;border-radius:var(--r-s);background:var(--ink);color:#fff;font-size:var(--t-xs);font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:var(--ombra-s);display:block!important}
+/* v88: su telefono la testata non c'è, quindi la prima sezione non ha il separatore in alto */
+@media (max-width:640px){.bm-nav{border-top:0;margin-top:0;padding-top:0}}
+
+/* v89: telefono, la tabella «Dove arrivo» è un foglio fisso sopra la barra a schede (si apre dal pulsante tabella, parte chiusa) */
+@media (max-width:640px){
+  .rag-basso{position:fixed;left:0;right:0;bottom:var(--h-tab);z-index:8;max-height:48dvh;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px #1b223030}
+  .area.dx-aperto .rag-basso{display:none}
+}
+
+/* v93: il comando apri/chiudi della barra è una linguetta sul bordo sinistro, come «Scheda» (non più un tondino) */
+.barra-mappa .bm-lato{left:auto;right:calc(100% - 1px);top:1.75rem;width:1.25rem;height:3rem;padding:0;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:#ffffffd9;box-shadow:-2px 2px 10px #1b223024;z-index:0}
+.barra-mappa .bm-lato:hover{background:var(--sel)}
+.barra-mappa .bm-lato svg{width:.8rem;height:1.2rem;color:var(--warm-ink)}
+.barra-mappa .bm-lato::after{display:none!important}
+/* altezza ridotta: la barra scorre e ritaglierebbe la linguetta, che resta dentro il bordo */
+@media (max-height:700px){.barra-mappa.esteso .bm-lato{right:.5rem;top:.6rem;width:1.75rem;height:1.75rem;border:1px solid var(--line);border-radius:50%}}
+
+/* v94: hover arancio trasparente, voce attiva arancio pieno (barra mappa, anche figli e «Livelli» aperto) */
+.barra-mappa button:hover,
+.barra-mappa .bm-figlio[aria-pressed=true]:hover,
+.barra-mappa button[aria-pressed=true]:hover{background:#f0a03038;color:var(--ink)}
+.barra-mappa button[aria-pressed=true],
+.barra-mappa .bm-figlio[aria-pressed=true],
+.barra-mappa .bm-madre[aria-expanded=true]{background:var(--warm);color:var(--ink)}
+.barra-mappa button[aria-pressed=true]:hover,
+.barra-mappa .bm-figlio[aria-pressed=true]:hover{background:#f0a030d9}
+.barra-mappa .bm-lato:hover{background:var(--sel)}
+.barra-mappa .bm-lato{background:#ffffffd9}
+/* sul fondo arancio il pallino di stato diventa scuro/bianco per restare visibile */
+.bm-figlio[aria-pressed=true] .pt{background:var(--ink)}
+.barra-mappa:not(.esteso) button[aria-pressed=true]::after,
+.barra-mappa:not(.esteso) .bm-madre.conattivi::after{background:var(--ink);border-color:#fff}
+.bm-n{background:#f0a03033;color:var(--warm-ink)}
+.barra-mappa .bm-madre[aria-expanded=true] .bm-n{background:#ffffff80}
+/* v95: MapLibre colora l'hover con `.maplibregl-ctrl button:not(:disabled):hover` (più specifico): lo superiamo */
+.maplibregl-ctrl.barra-mappa button:not(:disabled):hover{background-color:#f0a03038}
+.maplibregl-ctrl.barra-mappa button[aria-pressed=true]:not(:disabled):hover,
+.maplibregl-ctrl.barra-mappa .bm-madre[aria-expanded=true]:not(:disabled):hover{background-color:#f0a030d9}
+.maplibregl-ctrl.barra-mappa .bm-lato:not(:disabled):hover{background-color:var(--sel)}
