@@ -1,0 +1,240 @@
+{
+ "nota": "Elenco delle fonti dati e dei documenti usati dall'app e dall'analisi di affidabilità. Dove la licenza è «da verificare» va controllata prima di ripubblicare.",
+ "gruppi": [
+  {
+   "titolo": "Strade e sentieri",
+   "voci": [
+    {
+     "nome": "Strade (rete stradale con pendenze)",
+     "ente": "© contributori OpenStreetMap, tramite il progetto Rete-Stradale 01 (fase 3, morfologia)",
+     "uso": "Tracciati delle strade mostrati in mappa e profili altimetrici.",
+     "licenza": "ODbL",
+     "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "nome": "Sentieri e percorsi pedonali, ciclabili, equestri",
+     "ente": "© contributori OpenStreetMap, via Overpass API",
+     "uso": "Tracciati dei sentieri (path, footway, track, steps, bridleway, cycleway).",
+     "licenza": "ODbL",
+     "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "nome": "Estratto «Isole» (Sicilia e Sardegna) del 3/12/2026",
+     "ente": "Geofabrik, dati © contributori OpenStreetMap",
+     "uso": "Solo per l'analisi di affidabilità: strade con tutti i tag (ponti, gallerie, livelli). Non è ancora nell'app.",
+     "licenza": "ODbL",
+     "url": "https://download.geofabrik.de/europe/italy/isole.html"
+    },
+    {
+     "nome": "Numeri civici (ANNCSU, archivio nazionale dei numeri civici e delle strade urbane)",
+     "ente": "ANNCSU (Agenzia delle Entrate e ISTAT), tramite il progetto DigitalTwin",
+     "uso": "Numeri in mappa dallo zoom 16; posizione indicativa.",
+     "licenza": "CC BY 4.0",
+     "url": "https://anncsu.open.agenziaentrate.gov.it/"
+    },
+    {
+     "nome": "Aree pedonali e piazze (poligoni)",
+     "ente": "© contributori OpenStreetMap, via Overpass API",
+     "uso": "Livello «aree pedonali e piazze» in mappa (highway=pedestrian con area, place=square).",
+     "licenza": "ODbL",
+     "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "nome": "Le aree pedonali – aggiornamento all'anno 2016",
+     "ente": "Comune di Palermo, Area dei Lavori Pubblici e Manutenzioni, portale Open Data (dataset 850)",
+     "uso": "Anno di istituzione, atti e superficie dichiarata, abbinati per nome alle piazze della mappa. Il dataset non ha geometrie.",
+     "licenza": "CC BY 4.0",
+     "url": "https://opendata.comune.palermo.it/opendata-dataset.php?dataset=850"
+    }
+   ]
+  },
+  {
+   "titolo": "Indice di accessibilità universale",
+   "voci": [
+    {
+     "nome": "Censimento permanente della popolazione 2021, sezioni di censimento (età dei residenti)",
+     "ente": "ISTAT, basi territoriali e indicatori per sezione, via palermo_popolazione",
+     "uso": "Residenti con meno di 5 anni e con 65 anni e più, ripartiti per area nel buffer di 100 m dalle vie (priorità C).",
+     "licenza": "CC BY 4.0 (da verificare)",
+     "url": "https://www.istat.it/notizia/basi-territoriali-e-variabili-censuarie/"
+    },
+    {
+     "nome": "Tag OSM del fondo stradale (surface, smoothness)",
+     "ente": "© contributori OpenStreetMap, estratto Geofabrik",
+     "uso": "Penalità del fondo sconnesso nell'indice B. Copertura circa 50% della rete.",
+     "licenza": "ODbL",
+     "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
+     "nome": "Scuole e asili",
+     "ente": "Comune di Palermo, via progetto DigitalTwin (scuole.geojson)",
+     "uso": "Attrattori entro 100 m dalle vie (priorità C).",
+     "licenza": "da verificare",
+     "url": ""
+    },
+    {
+     "nome": "Fermate del trasporto pubblico (GTFS)",
+     "ente": "AMAT Palermo, via progetto DigitalTwin (fermate.geojson)",
+     "uso": "Attrattori entro 100 m dalle vie (priorità C).",
+     "licenza": "da verificare",
+     "url": ""
+    },
+    {
+     "nome": "Pronto soccorso",
+     "ente": "via progetto DigitalTwin (pronto-soccorso.geojson)",
+     "uso": "Attrattori entro 100 m dalle vie (priorità C).",
+     "licenza": "da verificare",
+     "url": ""
+    },
+    {
+     "nome": "Immobili del PEBA (Piano di eliminazione delle barriere architettoniche)",
+     "ente": "Comune di Palermo, via progetto peba (peba.geojson)",
+     "uso": "Attrattori entro 100 m dalle vie (priorità C).",
+     "licenza": "da verificare",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "titolo": "Isocrone a piedi (tab «A piedi»)",
+   "voci": [
+    {
+     "nome": "Fermate con corse e stazioni ferroviarie (GTFS)",
+     "ente": "AMAT Palermo (bus e tram); Trenitalia/CCISS per la ferrovia urbana, feed convertito da deryclem/trenitalia-gtfs, via progetto DigitalTwin",
+     "uso": "Destinazioni a piedi: solo le fermate bus con almeno una corsa nel feed, più le stazioni.",
+     "licenza": "ferrovia CC BY 4.0; AMAT da verificare",
+     "url": "https://github.com/deryclem/trenitalia-gtfs"
+    },
+    {
+     "nome": "Scuole e asili comunali",
+     "ente": "Comune di Palermo, dati aperti (2017), via progetto DigitalTwin",
+     "uso": "Destinazioni a piedi (271 punti). Il dato è del 2017: alcune sedi possono essere cambiate.",
+     "licenza": "da verificare",
+     "url": ""
+    },
+    {
+     "nome": "Pronto soccorso",
+     "ente": "Aziende ospedaliere di Palermo, via progetto DigitalTwin (8 punti)",
+     "uso": "Destinazioni a piedi.",
+     "licenza": "da verificare",
+     "url": ""
+    },
+    {
+     "nome": "Punti-popolazione (1 punto ≈ 10 abitanti per sezione)",
+     "ente": "Progetto palermo_popolazione, da Censimento ISTAT 2021 ed edificato",
+     "uso": "Origini dei percorsi: distribuiscono i residenti dentro ogni sezione. Età per fascia dal Censimento 2021.",
+     "licenza": "CC BY 4.0 (da verificare)",
+     "url": "https://www.istat.it/notizia/basi-territoriali-e-variabili-censuarie/"
+    },
+    {
+     "nome": "Sedi degli uffici comunali",
+     "ente": "Comune di Palermo, struttura organizzativa, via progetto DigitalTwin (sedi.geojson, 81 sedi)",
+     "uso": "Destinazioni a piedi: una per indirizzo, con il numero di uffici.",
+     "licenza": "da verificare",
+     "url": "https://www.comune.palermo.it/"
+    },
+    {
+     "nome": "Monumenti e luoghi di interesse (4.039)",
+     "ente": "Portale del Turismo del Comune di Palermo e «Mappa monumentale di Palermo e dell'Agro Palermitano» di M. Petrucci (KML amatoriale), via progetto DigitalTwin",
+     "uso": "Destinazioni a piedi. Il KML è amatoriale: posizioni e categorie non sono verificate.",
+     "licenza": "da verificare (testi e foto del Comune e dell'autore)",
+     "url": "https://turismo.comune.palermo.it/"
+    }
+   ]
+  },
+  {
+   "titolo": "Incidenti stradali (tab «Incidenti»)",
+   "voci": [
+    {
+     "nome": "Incidenti stradali 2015–2023 (manca il 2019)",
+     "ente": "Comune di Palermo, Polizia Municipale, tramite il progetto DigitalTwin (elaborazione PalermoHub / OpenDataSicilia)",
+     "uso": "Conteggi per anno, per classe di pendenza e per via; gli incidenti non sono mostrati come punti. Agganciati alla via per nome e vicinanza (script scripts/incidenti_vie.py).",
+     "licenza": "CC BY 4.0",
+     "url": "https://github.com/PalermoHub"
+    }
+   ]
+  },
+  {
+   "titolo": "Quote e rilievo",
+   "voci": [
+    {
+     "nome": "HR-DTM-5m, modello digitale del terreno a 5 m (v1.1 usata nell'app, v1.3 usata per il confronto)",
+     "ente": "Panza et al. (2026), IRPI-CNR · Zenodo",
+     "uso": "Quota di ogni punto delle strade e dei sentieri; terreno 3D e rilievo ombreggiato.",
+     "licenza": "CC BY 4.0",
+     "url": "https://zenodo.org/records/18872933"
+    },
+    {
+     "nome": "HR-DTM-5m v1.3 e maschera delle fonti",
+     "ente": "Panza et al. (2026), IRPI-CNR · Zenodo",
+     "uso": "Confronto tra versioni e fonte del dato per zona: a Palermo LiDAR «DTM 2m - ATA 2012 2013», il resto TINITALY 1.1 (10 m).",
+     "licenza": "CC BY 4.0",
+     "url": "https://zenodo.org/records/24009736"
+    },
+    {
+     "nome": "Tile del terreno (Terrarium) e del rilievo ombreggiato (dem_v13)",
+     "ente": "ricavati dal DTM HR-DTM-5m per l'app dtm_v13_app",
+     "uso": "Vista 3D e rilievo con ombre.",
+     "licenza": "CC BY 4.0 (derivati del DTM)"
+    },
+    {
+     "nome": "Volumetria comunale 2006, campo «quota al piede» di 100.588 edifici",
+     "ente": "Comune di Palermo",
+     "uso": "Riferimento indipendente per misurare l'errore del DTM (analisi di affidabilità).",
+     "licenza": "open (da verificare)"
+    }
+   ]
+  },
+  {
+   "titolo": "Territorio e mappa base",
+   "voci": [
+    {
+     "nome": "Confini di circoscrizioni, quartieri e UPL",
+     "ente": "Comune di Palermo, tramite il progetto DigitalTwin",
+     "uso": "Filtri per territorio e perimetro del comune.",
+     "licenza": "da verificare"
+    },
+    {
+     "nome": "Mappa base «Positron» e glifi dei testi",
+     "ente": "OpenFreeMap · © OpenMapTiles · © contributori OpenStreetMap",
+     "uso": "Sfondo della mappa.",
+     "licenza": "ODbL / CC BY 4.0",
+     "url": "https://openfreemap.org"
+    },
+    {
+     "nome": "MapLibre GL JS v5.8",
+     "ente": "MapLibre",
+     "uso": "Motore di mappa 2D e 3D.",
+     "licenza": "BSD 3-Clause",
+     "url": "https://maplibre.org"
+    }
+   ]
+  },
+  {
+   "titolo": "Norme usate per le soglie di pendenza",
+   "voci": [
+    {
+     "nome": "DM 14 giugno 1989, n. 236 — punti 8.2.1 (percorsi) e 8.1.11 (rampe)",
+     "ente": "Ministero dei lavori pubblici",
+     "uso": "Accessibilità: pendenza longitudinale di norma ≤ 5%, rampe ≤ 8%, ripiani ogni 15 m al 5% e fino a 10 m all'8%.",
+     "licenza": "atto normativo",
+     "url": "https://www.unipr.it/sites/default/files/2026-01/DM%2014%20giugno%201989%20n.%20236%20Barriere%20architettoniche.pdf"
+    },
+    {
+     "nome": "DM 30 novembre 1999, n. 557 — art. 8, commi 3 e 4",
+     "ente": "Ministero dei lavori pubblici",
+     "uso": "Ciclabilità: livellette generalmente ≤ 5%, rampe degli attraversamenti a livelli sfalsati fino al 10%, pendenza media ≤ 2% su basi chilometriche.",
+     "licenza": "atto normativo",
+     "url": "https://www.mit.gov.it/normativa/decreto-ministeriale-numero-557-del-30111999"
+    },
+    {
+     "nome": "DM 5 novembre 2001, n. 6792 — par. 5.3.1, pendenze massime",
+     "ente": "Ministero delle infrastrutture e dei trasporti",
+     "uso": "Mezzi pesanti: limiti per tipo di strada (urbano: A 6%, D 6%, E 8%, F 10%), aumentabili di un punto con verifica.",
+     "licenza": "atto normativo",
+     "url": "https://mit.gov.it/nfsmitgov/files/media/normativa/2016-02/Decreto_Ministeriale_numero_6792_05-11-2001_all_1.pdf"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,387 @@
+{
+ "aggiornato": "2026-12-04",
+ "sezioni": [
+  {
+   "titolo": "Stato di questa analisi",
+   "testo": [
+    "Dal 4 dicembre 2026 i profili, le salite, le discese, le pendenze e i colori delle classi mostrati in mappa sono calcolati con il metodo descritto qui sotto: campionamento ogni 2,5 m, ponti e gallerie corretti, filtro e isteresi sul dislivello, pendenza massima su 20 m. La scheda a destra mostra, per ogni via, il verdetto di accessibilità, ciclabilità e (solo per le strade) mezzi pesanti, con il margine d'errore: è calcolato su tutte le vie con quota, non su un campione. Per le ciclabili è valutata anche la media del 2% su 1 km, ma solo per le 201 vie con un tratto continuo di almeno un chilometro (555 km)."
+   ]
+  },
+  {
+   "titolo": "Indice di accessibilità universale",
+   "testo": [
+    "Ogni strada ha un punteggio B da 0 a 100 (100 = accessibile). Parte dalla pendenza su base 100 m con il limite del 5%: pesa per il 40% la quota di via oltre il limite, per il 30% il tratto continuo oltre il limite (fino a 200 m) e per il 30% la gravità della pendenza massima (da 5% a 12%). Il margine d'errore della pendenza si propaga a tutto il punteggio: quota oltre il limite e tratto continuo sono ricalcolati con il limite spostato in proporzione all'errore, e il fondo ignoto vale, nell'ipotesi peggiore, come i sampietrini. Il punteggio nominale sta tra le due ipotesi; la scheda e la classifica mostrano anche il livello prudente. Una via con un tratto continuo oltre il limite di almeno 50 m non è mai «buona».",
+    "Il fondo (tag OSM surface e smoothness) è solo una penalità, al massimo 40 punti: sampietrini e sterrato abbassano il punteggio, un fondo liscio o ignoto non lo alza. Dove il dato manca il fondo è ignoto, non «buono»: la scheda lo dice. Penalità in punti: asfalto 0, lastricato 5, sampietrini 20, sterrato 25, smoothness bad 15, smoothness very_bad 25, smoothness horrible 35, smoothness very_horrible 45, smoothness impassable 50. Livelli: buono da 80, discreto da 60, scarso da 40, critico da 0.",
+    "La priorità C pesa il punteggio per chi usa la via: residenti con meno di 5 anni o con 65 anni e più (Censimento ISTAT 2021, ripartiti per area nel buffer di 100 m dalla via, con testate piatte, per km di via) per il 60% e gli attrattori entro 100 m, per km di via e su almeno 100 m (pesi: scuola 3, fermata 1, pronto soccorso 5, peba 2) per il 40%, ciascuno diviso per il proprio 95° percentile. Il valore è relativo alle altre vie di Palermo e va concordato con l'ufficio. La priorità di un territorio è la somma di priorità × km di via nel territorio."
+   ],
+   "note": [
+    "Cosa NON misura: marciapiedi, larghezza utile, cordoli e scivoli, gradini, segnaletica tattile. Su OpenStreetMap Palermo non ci sono (marciapiedi nel 6% delle way, larghezza in 47, cordoli in nessuna). L'indice dice quanto la via è praticabile per chi non cammina in salita o su fondo sconnesso, non che sia a norma per tutte le disabilità.",
+    "Sentieri e vie troppo brevi per la base di 100 m non hanno punteggio e restano fuori dalle classifiche.",
+    "La classifica dei territori usa la quota di rete oltre il limite di pendenza (km oltre il 5%, ripartiti in modo uniforme lungo ogni via), non una media dei punteggi: una media nasconderebbe i pochi tratti impossibili. I km delle vie giudicate «scarse» o «critiche» sono indicati a parte. Un territorio con meno di 1 km valutato o fondo noto sotto il 30% è segnato «poco affidabile» e va in fondo. Il fondo ignoto non penalizza nel punteggio nominale (non è «buono» né «cattivo»), ma pesa nell'ipotesi peggiore; ogni territorio mostra la quota di fondo noto."
+   ]
+  },
+  {
+   "titolo": "Isocrone a piedi con pendenza (tab «A piedi»)",
+   "testo": [
+    "Per ogni sezione del Censimento 2021 si calcola il tempo a piedi fino alla fermata, alla scuola o al pronto soccorso più vicino, sulla rete stradale e pedonale di OpenStreetMap (autostrade escluse, incroci dove le way condividono un nodo). Le quote vengono dal DTM 5 m, campionato ogni 10 m e lisciato; ponti e gallerie sono interpolati. La velocità è quella di Tobler, v = 6·exp(−3,5·|s + 0,05|) km/h con s pendenza con segno: sul piano 5,04 km/h, al massimo 6 km/h in discesa lieve, sempre meno in salita e in discesa ripida. Lo scenario «piatto» usa la stessa formula con pendenza zero: la differenza tra i due è solo l'effetto della pendenza.",
+    "Il tempo «con la pendenza» è quello del verso più lento tra andata (casa → servizio) e ritorno (servizio → casa): chi sale per tornare a casa conta come chi sale per andare. Le origini sono i 63.495 punti-popolazione (circa 10 abitanti l'uno) agganciati al nodo più vicino (al massimo 300 m; il tratto fino al nodo è a velocità da piano nei due scenari). Le persone di ogni fascia (meno di 15 anni, 65 e più) sono quelle della sezione, ripartite come i punti: dentro la sezione si assume la stessa composizione per età. Oltre 60 minuti il servizio è considerato non raggiungibile. Servizi: fermate con corse nel feed GTFS AMAT più le stazioni ferroviarie, scuole e asili comunali, pronto soccorso, le 81 sedi degli uffici comunali (una destinazione per indirizzo, non per ufficio) e 4.039 monumenti (portale del Turismo e mappa monumentale di Petrucci: molti punti, quindi quasi ovunque ce n'è uno vicino)."
+   ],
+   "tabella": {
+    "intestazioni": [
+     "Servizio, residenti entro 10 minuti",
+     "Tutti, piano",
+     "Tutti, con pendenza",
+     "65+, piano",
+     "65+, con pendenza"
+    ],
+    "righe": [
+     [
+      "Fermate TPL",
+      "97,6%",
+      "97,1%",
+      "97,9%",
+      "97,6%"
+     ],
+     [
+      "Scuole e asili",
+      "90,0%",
+      "89,1%",
+      "91,2%",
+      "90,4%"
+     ],
+     [
+      "Pronto soccorso",
+      "7,1%",
+      "6,6%",
+      "6,3%",
+      "5,8%"
+     ],
+     [
+      "Uffici comunali",
+      "55,0%",
+      "53,5%",
+      "58,1%",
+      "56,6%"
+     ],
+     [
+      "Monumenti",
+      "96,7%",
+      "96,1%",
+      "96,8%",
+      "96,3%"
+     ]
+    ]
+   },
+   "note": [
+    "A Palermo la pendenza sposta poco la media comunale: la città bassa è quasi piana e la discesa è più veloce del piano. L'effetto è concentrato nei quartieri collinari.",
+    "Limiti: Tobler descrive un camminatore medio, non la fatica di un anziano o di un passeggino (la fascia d'età pesa i residenti, non rallenta il passo); non ci sono marciapiedi, attraversamenti, semafori, orari o frequenze delle corse; il DTM è terreno nudo e un ponte non marcato in OSM resta appiattito sul terreno; strade OSM non collegate tra loro non danno percorso. Lo 0,3% dei residenti non raggiunge nessuna fermata entro un'ora."
+   ]
+  },
+  {
+   "titolo": "Residenti sulle vie oltre il limite (tab «Accessibilità», vista «Quanti residenti»)",
+   "testo": [
+    "Si parte dai 63.664 punti-popolazione (circa 10 residenti l'uno) del Censimento 2021; ogni punto va alla via-strada più vicina, al massimo a 75 m (autostrade escluse). La popolazione per fascia d'età (tutti, meno di 15, 65 e più) è quella della sezione divisa per i suoi punti. Il territorio è quello della sezione: una via che attraversa più quartieri non conta due volte.",
+    "Il verdetto è locale. Quello di una via viene dal massimo su 100 m: darlo a tutti i suoi residenti gonfierebbe i numeri (un solo tratto ripido renderebbe «oltre» chi abita nella parte in piano). Qui ogni punto prende la pendenza massima fra le finestre di 100 m che lo contengono, sullo stesso profilo filtrato (mediana 15 m) del verdetto. Il margine d'errore della via (Monte Carlo) è applicato in proporzione alla pendenza locale; i residenti si dividono in tre fasce: entro il limite, incerti, oltre il limite anche col margine."
+   ],
+   "tabella": {
+    "intestazioni": [
+     "Uso",
+     "Tutti: entro",
+     "Tutti: incerti",
+     "Tutti: oltre",
+     "65+: entro",
+     "65+: incerti",
+     "65+: oltre"
+    ],
+    "righe": [
+     [
+      "A piedi e in bici (limite 5%)",
+      "533.873",
+      "70.626",
+      "17.947",
+      "121.159",
+      "14.803",
+      "3.317"
+     ],
+     [
+      "Mezzi pesanti (limite per classe di strada)",
+      "594.874",
+      "15.421",
+      "5.819",
+      "134.026",
+      "3.037",
+      "1.096"
+     ]
+    ]
+   },
+   "note": [
+    "I residenti senza un esito (a più di 75 m da una via con quote valutabili, o su vie senza verdetto) sono 12.993 su 635.439: non sono né «entro» né «oltre». Per i mezzi pesanti il limite dipende dalla classe della strada (DM 6792/2001) e le vie senza classe o i sentieri restano fuori da quell'uso.",
+    "Limiti: il margine è un modello, non una verifica con tracce GPS; la fascia 65+ assume la stessa composizione per età dentro la sezione; un punto-popolazione è un edificio, non una porta: chi abita in una traversa può essere agganciato alla via principale più vicina."
+   ]
+  },
+  {
+   "titolo": "Quanto è preciso il DTM",
+   "testo": [
+    "Confronto con la quota al piede di 100.376 edifici (volumetria comunale 2006), quasi tutti (100.350 su 100.376) in zona LiDAR 2012–13. La versione v1.1 ha errore quadratico medio (RMSE) di 1,40 m e scarto medio di 0,48 m; la v1.3 1,43 m e 0,52 m: le due versioni sono equivalenti. Il 95% dei punti ha errore entro 2,8 m."
+   ],
+   "tabella": {
+    "intestazioni": [
+     "Pendenza del terreno",
+     "Edifici",
+     "Scarto medio",
+     "RMSE"
+    ],
+    "righe": [
+     [
+      "0–2°",
+      "51.193",
+      "+0,40 m",
+      "1,10 m"
+     ],
+     [
+      "2–5°",
+      "31.051",
+      "+0,40 m",
+      "1,21 m"
+     ],
+     [
+      "5–10°",
+      "10.546",
+      "+0,49 m",
+      "1,57 m"
+     ],
+     [
+      "10–20°",
+      "5.460",
+      "+1,06 m",
+      "2,40 m"
+     ],
+     [
+      "oltre 20°",
+      "2.113",
+      "+2,15 m",
+      "3,82 m"
+     ]
+    ]
+   },
+   "note": [
+    "L'errore cresce con la pendenza: in piano è circa ±1 m, oltre i 20° circa ±4 m.",
+    "Il riferimento ha 20 anni e sta a lato strada, non sull'asse; non copre ponti, gallerie né sentieri di montagna. Un residuo di circa +0,4 m in piano non è spiegato (datum del riferimento o errore del DTM) e non è stato corretto."
+   ]
+  },
+  {
+   "titolo": "Come si calcola un profilo",
+   "testo": [
+    "Le strade e i sentieri di OpenStreetMap sono campionati ogni 2,5 m al massimo, con interpolazione bilineare sul DTM. Su ponti e gallerie (da tag OSM) la quota è la retta tra gli estremi, perché il DTM descrive il suolo e non l'impalcato. Il profilo passa da una mediana mobile di 15 m e il dislivello somma solo le oscillazioni oltre 3 m."
+   ],
+   "tabella": {
+    "intestazioni": [
+     "",
+     "Strade",
+     "Sentieri"
+    ],
+    "righe": [
+     [
+      "Ponti e gallerie corretti",
+      "218",
+      "103"
+     ],
+     [
+      "Non correggibili (estremo senza quota)",
+      "78",
+      "16"
+     ],
+     [
+      "Scarto del DTM sopra 5 m",
+      "18",
+      "6"
+     ],
+     [
+      "Scarto massimo (caso peggiore)",
+      "70 m",
+      "10 m"
+     ],
+     [
+      "Salita per km, senza filtro",
+      "15,5 m",
+      "25,0 m"
+     ],
+     [
+      "Salita per km, con filtro (soglia 3 m)",
+      "12,8 m",
+      "20,9 m"
+     ]
+    ]
+   },
+   "note": [
+    "Senza filtro il rumore del DTM gonfia la salita di circa il 21% sulle strade e del 20% sui sentieri. Il dislivello è «cumulato con soglia 3 m»: non è un dislivello esatto."
+   ]
+  },
+  {
+   "titolo": "Quanto sono incerti i numeri",
+   "testo": [
+    "Simulando errori correlati lungo la strada (lunghezza di correlazione circa 36 m, ampiezza secondo la pendenza) su un campione di vie, l'intervallo 5–95% sulla salita è largo mediamente 4,1 m per le strade e 4,6 m per i sentieri: è un pavimento di circa ±2 m, quasi indipendente dalla lunghezza, quindi pesa soprattutto sulle vie corte e piatte. La pendenza massima su 20 m ha un intervallo largo mediamente 7,3 punti percentuali."
+   ],
+   "note": [
+    "Le stime sono prudenti: includono il rumore del riferimento del 2006. Sono un modello, non ancora una misura sul campo con tracce GPS."
+   ]
+  },
+  {
+   "titolo": "Quanta rete è coperta",
+   "testo": [
+    "Dentro il comune ha una quota il 99,3% delle strade (1.576 km) e il 99,3% dei sentieri (595 km). Mancano 11,8 km di strade e 3,9 km di sentieri. Fuori dal comune il DTM usato non arriva e non c'è quota. Quasi tutta la quota viene dal LiDAR 2012–13."
+   ]
+  },
+  {
+   "titolo": "Soglie di pendenza per uso",
+   "testo": [
+    "Le soglie vengono da tre norme di progetto, qui usate come confronto e non come verifica di conformità:"
+   ],
+   "tabella": {
+    "intestazioni": [
+     "Uso",
+     "Soglie",
+     "Fonte"
+    ],
+    "righe": [
+     [
+      "Accessibilità",
+      "≤ 5% di norma; fino a 8% (rampe) con ripiani",
+      "DM 236/1989, p. 8.2.1 e 8.1.11"
+     ],
+     [
+      "Ciclabilità",
+      "livellette generalmente ≤ 5%",
+      "DM 557/1999, art. 8"
+     ],
+     [
+      "Mezzi pesanti",
+      "per tipo di strada, urbano: 6%, 8% o 10% (+1 con verifica)",
+      "DM 6792/2001, par. 5.3.1"
+     ]
+    ]
+   },
+   "note": [
+    "La media chilometrica del 2% (DM 557/1999, art. 8) è valutata solo per le 201 vie con un tratto continuo di almeno 1 km: 114 la superano, 19 sono incerte, 68 la rispettano. Non cambia l'esito principale della ciclabilità, perché la norma ammette deroghe documentate; sulle vie più corte di 1 km non si può leggere. La corrispondenza tra le classi OpenStreetMap e i tipi di strada del DM 6792 (trunk e primary come D, secondary e tertiary come E, il resto come F) è una scelta di progetto, confermata dal committente il 4 dicembre 2026."
+   ]
+  },
+  {
+   "titolo": "I verdetti nella scheda di ogni via",
+   "testo": [
+    "Per ogni via si misura la pendenza massima su 100 m e si confronta col limite dell'uso: 5% per accessibilità (DM 236/1989) e ciclabilità (DM 557/1999), il limite della classe funzionale per i mezzi pesanti (DM 6792/2001: 6, 8 o 10%). Esito «entro il limite» se anche l'estremo alto del margine lo rispetta, «oltre il limite» se anche l'estremo basso lo supera, «incerto» negli altri casi.",
+    "Il margine viene da 100 simulazioni dell'errore del DTM (correlato lungo la via). Il massimo di una serie rumorosa è però spostato verso l'alto: per questo il margine è ricentrato sul valore misurato e non è l'intervallo 5–95% grezzo, che lasciava il valore fuori dal proprio margine."
+   ],
+   "tabella": {
+    "intestazioni": [
+     "Base della pendenza",
+     "scarto mediano del massimo simulato",
+     "scarto p90"
+    ],
+    "righe": [
+     [
+      "20 m",
+      "+4,9 punti",
+      "+7,5 punti"
+     ],
+     [
+      "50 m",
+      "+2,0 punti",
+      "+3,6 punti"
+     ],
+     [
+      "100 m",
+      "+1,0 punti",
+      "+2,2 punti"
+     ]
+    ]
+   },
+   "note": [
+    "Ho scelto 100 m per tutti e tre gli usi: a 20 m il rumore gonfia il massimo di quasi 5 punti di pendenza, a 50 m di 2, a 100 m di 1. Sotto i 100 m il dato non può dire se un breve strappo supera il limite: le rampe di 10–15 m delle norme sull'accessibilità non si risolvono con un DTM a 5 m."
+   ]
+  },
+  {
+   "titolo": "Esiti su tutte le vie con quota",
+   "testo": [
+    "Vie valutate: 9513 (strade 7978, sentieri 1535)."
+   ],
+   "tabella": {
+    "intestazioni": [
+     "Uso",
+     "entro il limite",
+     "oltre il limite",
+     "incerto"
+    ],
+    "righe": [
+     [
+      "Accessibilità",
+      "55%",
+      "8%",
+      "37%"
+     ],
+     [
+      "Ciclabilità",
+      "55%",
+      "8%",
+      "37%"
+     ],
+     [
+      "Mezzi pesanti (solo strade)",
+      "88%",
+      "3%",
+      "10%"
+     ]
+    ]
+   },
+   "note": []
+  },
+  {
+   "titolo": "Quanto è affidabile il verdetto (campione di way OSM, prima versione)",
+   "testo": [
+    "Un verdetto (a norma / oltre il limite) è «certo» se l'intervallo d'errore resta nella stessa classe. La quota di verdetti certi dipende dalla base su cui si misura la pendenza: non cresce in modo regolare."
+   ],
+   "tabella": {
+    "intestazioni": [
+     "Uso (km valutati)",
+     "base 20 m",
+     "base 50 m",
+     "base 100 m"
+    ],
+    "righe": [
+     [
+      "Accessibilità, strade (401 km)",
+      "42%",
+      "15%",
+      "56%"
+     ],
+     [
+      "Ciclabilità, strade (401 km)",
+      "87%",
+      "35%",
+      "64%"
+     ],
+     [
+      "Mezzi pesanti, strade (401 km)",
+      "28%",
+      "73%",
+      "90%"
+     ],
+     [
+      "Accessibilità, sentieri (298 km)",
+      "56%",
+      "30%",
+      "65%"
+     ],
+     [
+      "Ciclabilità, sentieri (298 km)",
+      "93%",
+      "48%",
+      "72%"
+     ]
+    ]
+   },
+   "note": [
+    "Per i mezzi pesanti, con limiti più alti, i verdetti certi crescono con la base (28% → 91%). Per accessibilità e ciclabilità, con limite al 5%, dipendono da quanti tratti cadono vicino al limite. Le norme dell'accessibilità riguardano tratti di 10–15 m (ripiani): con un DTM a 5 m e errori di 1–3 m non si possono certificare."
+   ]
+  }
+ ]
+}
