@@ -20,7 +20,7 @@ export function creaMisura(base = '', { onApri, onTab } = {}) {
   async function carica() {
     if (caricato) return;
     try {
-      const d = await (await fetch(`${base}data/misura.json`)).json();
+      const d = await (await fetch(`${base}data/misura.json?v=2`)).json();
       corpo.replaceChildren(...d.sezioni.map((s, i) => {
         const sez = el('section', i === 0 ? 'misura-stato' : 'misura-sez');
         sez.append(el('h3', '', s.titolo));

@@ -4,7 +4,7 @@
   {
    "titolo": "Stato di questa analisi",
    "testo": [
-    "Dal 4 dicembre 2026 i profili, le salite, le discese, le pendenze e i colori delle classi mostrati in mappa sono calcolati con il metodo descritto qui sotto: campionamento ogni 2,5 m, ponti e gallerie corretti, filtro e isteresi sul dislivello, pendenza massima su 20 m. La scheda a destra mostra, per ogni via, il verdetto di accessibilità, ciclabilità e (solo per le strade) mezzi pesanti, con il margine d'errore: è calcolato su tutte le vie con quota, non su un campione. Per le ciclabili è valutata anche la media del 2% su 1 km, ma solo per le 201 vie con un tratto continuo di almeno un chilometro (555 km)."
+    "Dal 4 dicembre 2026 profili, salite, discese, pendenze e colori delle classi in mappa sono calcolati con il metodo descritto qui sotto: campionamento ogni 2,5 m, ponti e gallerie corretti, filtro e isteresi sul dislivello, pendenza massima su 20 m.", "La scheda a destra mostra, per ogni via, il verdetto di accessibilità, ciclabilità e (solo per le strade) mezzi pesanti, con il margine d'errore. Il calcolo copre tutte le vie con quota, non un campione.", "Per le ciclabili vale anche la media del 2% su 1 km, ma solo per le 201 vie con un tratto continuo di almeno un chilometro (555 km)."
    ]
   },
   {

@@ -6,7 +6,7 @@ import { creaTenda, etichetteTenda } from './tenda.js';
 import { creaFiltri } from './filtri.js?v=5';
 import { creaRicerca } from './ricerca.js?v=8';
 import { creaFonti } from './fonti.js?v=4';
-import { creaMisura } from './misura.js?v=4';
+import { creaMisura } from './misura.js?v=5';
 import { schedaVia } from './accessibilita.js?v=5';
 import { creaTabAccessibilita } from './tab_accessibilita.js?v=8';
 import { creaTabIncidenti } from './tab_incidenti.js?v=3';
@@ -86,7 +86,10 @@ function aggiorna() {
     geometry: { type: 'Point', coordinates: modo3d ? percorsoPuntoA(P, m) : fascia.punto(m - off, null) } }))));
   imposta('tratto', { type: 'Feature', properties: {}, geometry: unaLinea(percorsoSotto(P, lo, hi).parti) });
   const km = st.lunghezza_m >= 1000 ? `${fmt(st.lunghezza_m / 1000, 1)} km` : `${fmt(st.lunghezza_m)} m`;
-  const stat = `${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m  ·  pend. media ${fmt(st.pend_media_pct, 1)}%  ·  altezze ×${fmt(fascia.esagerazione, 1)}${fascia.esagerazione === 1 ? ' (scala reale)' : ''}`;
+  // Su un tratto breve la fascia è stretta: la riga resta corta (lunghezza, salita, discesa) per non sovrapporsi alle tacche; pendenza media e esagerazione sono nella scheda.
+  const stat = st.lunghezza_m < 150
+    ? `${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m`
+    : `${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m  ·  pend. media ${fmt(st.pend_media_pct, 1)}%  ·  altezze ×${fmt(fascia.esagerazione, 1)}${fascia.esagerazione === 1 ? ' (scala reale)' : ''}`;
   imposta('f-titolo', FC([fascia.titolo(`${S.nome}\n${stat}`, { nome: S.nome, stat })]));
   if (modo3d) aggiornaTenda(lo, hi);
 }

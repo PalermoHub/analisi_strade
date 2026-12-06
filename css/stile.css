@@ -858,3 +858,5 @@ body{grid-template-rows:minmax(0,1fr)}
 .maplibregl-user-location-dot:before{animation:none}
 
 .acc-opz{min-height:2rem}
+.dx-testa [role=tablist]{scroll-snap-type:x proximity}
+.dx-testa [role=tab]{scroll-snap-align:center}
