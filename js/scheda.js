@@ -3,7 +3,7 @@
 import { creaGrafico } from './grafico.js';
 import { conIcona } from './icone.js?v=1';
 import { testoAccessibilita, COLORI_LIVELLO } from './accessibilita.js?v=5';
-import { LIVELLI_CICLO, ESITI_NORMA } from './profilo.js';
+import { LIVELLI_CICLO, ESITI_NORMA, quotaA } from './profilo.js';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
 const ICONE = {
@@ -146,7 +146,9 @@ export function creaScheda(host, { fmt, onSonda, onMappa, onCursore, onMisura, t
     gruppo('Identificazione', ident, v.cod_via ? testoCodiceVia(v) : null);
     { const { righe, nota: nf } = righeFondo(v, tipi, fmt); gruppo('Fondo e superficie', righe, nf); }
     if (q.length) {
-      gruppo('Altimetria', [['Quota minima · massima', `${fmt(Math.min(...q))} · ${fmt(Math.max(...q))} m`],
+      const q0 = quotaA(p, 0), q1 = quotaA(p, p.d[p.d.length - 1]);   // intera via, nel verso del tracciato
+      gruppo('Altimetria', [...(q0 != null && q1 != null ? [['Quota di partenza', `${fmt(q0, 1)} m`], ['Quota di arrivo', `${fmt(q1, 1)} m`]] : []),
+        ['Quota minima · massima', `${fmt(Math.min(...q))} · ${fmt(Math.max(...q))} m`],
         ['Salita · discesa', `+${fmt(v.salita_m)} · −${fmt(v.discesa_m)} m`], ['Pendenza media', pf(v.pend_media_pct)],
         ['Pendenza massima (20 m)', pf(v.pend_max_pct)], ['Classe', v.classe]]);
       if (ctx.ind) gruppo('Pendenza e forma', righeIndicatori(ctx.ind, fmt),
