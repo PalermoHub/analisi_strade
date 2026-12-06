@@ -1,0 +1,24 @@
+// Luce che segue il cursore sui contenitori a vetro (barra dei tab del pannello).
+// Passa al CSS la posizione del mouse: --bx/--by sul contenitore, --mx/--my sul pulsante sotto il cursore.
+function luce(host, selettore) {
+  if (!host || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  host.addEventListener('pointermove', (ev) => {
+    const r = host.getBoundingClientRect();
+    host.style.setProperty('--bx', (ev.clientX - r.left) + 'px');
+    host.style.setProperty('--by', (ev.clientY - r.top) + 'px');
+    const bt = ev.target.closest && ev.target.closest(selettore);
+    if (!bt || !host.contains(bt)) return;
+    const q = bt.getBoundingClientRect();
+    bt.style.setProperty('--mx', (ev.clientX - q.left) + 'px');
+    bt.style.setProperty('--my', (ev.clientY - q.top) + 'px');
+    // L'icona si sposta appena verso il cursore: scarto dal suo centro, normalizzato tra -1 e 1.
+    const ic = bt.querySelector('svg');
+    if (ic) {
+      const c = ic.getBoundingClientRect(), n = (v) => Math.max(-1, Math.min(1, v / 18));
+      bt.style.setProperty('--dx', n(ev.clientX - (c.left + c.width / 2)).toFixed(2));
+      bt.style.setProperty('--dy', n(ev.clientY - (c.top + c.height / 2)).toFixed(2));
+    }
+  }, { passive: true });
+}
+
+luce(document.querySelector('.dx-tabs'), 'button');

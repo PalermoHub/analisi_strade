@@ -929,3 +929,33 @@ body{grid-template-rows:minmax(0,1fr)}
   background:
     linear-gradient(158deg,rgb(255 255 255/calc(.6*var(--lv))) 0,rgb(255 255 255/0) 26%),
     radial-gradient(120% 22% at 50% 100%,rgb(255 255 255/calc(.4*var(--lv))),rgb(255 255 255/0) 100%)}
+
+/* Barra dei tab del pannello (v148): stessi effetti della barra mappa — vetro a strati, alone e filo di luce che seguono il cursore
+   (js/vetro.js passa --bx/--by e --mx/--my). Chiaro = arancio, scuro = bianco appena accennato. Le schede sono testo: niente movimento. */
+.dx-tabs{--lume:240 160 48;--lume-anello:226 134 14;--lume-b:.2;--lume-v:.26;--lv:1;--bx:50%;--by:50%;position:relative;isolation:isolate;
+  box-shadow:inset 0 1.5px 0 rgb(255 255 255/calc(.9*var(--lv))),inset 1.5px 0 0 rgb(255 255 255/calc(.5*var(--lv))),inset 0 -1px 0 rgb(255 255 255/calc(.4*var(--lv))),
+    0 4px 14px rgb(var(--sh-rgb)/.08),0 1px 2px rgb(var(--sh-rgb)/.06)}
+:root[data-theme=dark] .dx-tabs{--lume:255 255 255;--lume-anello:255 255 255;--lume-b:.07;--lume-v:.12;--lv:.38}
+.dx-tabs::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(165deg,rgb(255 255 255/calc(.55*var(--lv))) 0,rgb(255 255 255/0) 45%)}
+@media (hover:hover) and (pointer:fine){
+  .dx-tabs{transition:background-color .2s}
+  .dx-tabs:hover{background-image:radial-gradient(9rem circle at var(--bx) var(--by),rgb(var(--lume)/var(--lume-b)),rgb(var(--lume)/0) 75%)}
+  /* bordo: anello di 1px acceso solo vicino al cursore */
+  .dx-tabs::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;opacity:0;transition:opacity .25s;
+    background:radial-gradient(6rem circle at var(--bx) var(--by),rgb(var(--lume-anello)/1),rgb(var(--lume-anello)/.7) 45%,rgb(var(--lume-anello)/0) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  .dx-tabs:hover::before{opacity:1}
+  .dx-tabs button{--mx:50%;--my:50%;transition:background-color .18s,color .18s,box-shadow .2s}
+  .dx-tabs button:hover{background-image:radial-gradient(3.5rem circle at var(--mx) var(--my),rgb(var(--lume)/var(--lume-v)),rgb(var(--lume)/0) 80%)}
+  .dx-tabs button:hover:not([aria-selected=true]){box-shadow:inset 0 0 0 1px rgb(var(--lume)/.22)}
+}
+
+/* Icone nei tab del pannello (v149): le stesse delle schede mobile; al passaggio crescono un po' e seguono appena il cursore (js/vetro.js: --dx/--dy) */
+.dx-testa [role=tab]{display:inline-flex;align-items:center;gap:.4375rem}
+.dx-testa [role=tab] svg{flex:none;width:1.0625rem;height:1.0625rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover) and (pointer:fine){
+  .dx-testa [role=tab] svg{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+  .dx-testa [role=tab]:hover svg{transform:translate(calc(var(--dx,0)*1.5px),calc(var(--dy,0)*1.5px)) scale(1.07)}
+}
+@media (prefers-reduced-motion:reduce){.dx-testa [role=tab] svg{transition:none}.dx-testa [role=tab]:hover svg{transform:none}}
