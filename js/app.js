@@ -1,7 +1,7 @@
 {const d=document.getElementById("leg-det");if(d&&matchMedia("(max-width:640px)").matches)d.open=false}
 import { statisticheTratto, quotaA, sottoProfilo, indicatoriVia, ciclabilita, barrierePendenza } from './profilo.js';
 import { creaPercorso, percorsoPuntoA, percorsoSotto, percorsoProietta, percorsoPunti } from './geo.js';
-import { creaFascia } from './fascia.js?v=2';
+import { creaFascia } from './fascia.js?v=6';
 import { iniziaTema, mappaBase, alterna, scuro, sulCambio, LUNA, SOLE } from './tema.js';
 import { creaTenda, etichetteTenda } from './tenda.js';
 import { creaFiltri } from './filtri.js?v=5';
@@ -18,7 +18,7 @@ import { creaTabPercorso } from './tab_percorso.js?v=3';
 import { creaMappaPercorso } from './mappa_percorso.js?v=2';
 import { creaTabRaggio } from './tab_raggio.js?v=33';
 import { creaMappaRaggio } from './mappa_raggio.js?v=11';
-import { creaScheda, righeFondo } from './scheda.js?v=15';
+import { creaScheda, righeFondo } from './scheda.js?v=16';
 import { creaPannello } from './pannello.js';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
 import { linkCondivisione, statoDaIndirizzo, vista as vistaDa, TAB } from './condividi.js?v=1';
@@ -54,7 +54,7 @@ function costruisciFascia(m0, m1, bearing = map.getBearing(), vis = null) {
   S.fascia = creaFascia(sub, ps, esagerazione, bearing);
   const g = S.fascia.guide(), t = S.fascia.tacchetti();
   imposta('f-linea', FC(S.fascia.lineaQuota()));
-  imposta('f-guide', FC(g.linee)); imposta('f-guide-et', FC(g.etichette));
+  S.guideLin = g.linee; S.guideEt = g.etichette;
   imposta('f-tacc', FC(t.linee)); imposta('f-tacc-et', FC(t.etichette)); imposta('f-tacc-guida', FC(t.filetti)); imposta('f-tacc-pt', FC(t.punti || []));
   imposta('f-pannello', FC([S.fascia.pannello()])); imposta('f-base', FC([S.fascia.base()]));
   S.da = vis ? vis[0] : m0; S.a = vis ? vis[1] : m1;
@@ -68,9 +68,11 @@ function scalaFascia() {
   if (!S || !S.fascia || modo3d || !map.getLayer('f-titolo')) return;
   const w = S.fascia.lunghezza_m * 2 ** map.getZoom() / 61680;
   const t = (id, v) => map.setLayoutProperty(id, 'text-size', v), c = (id, r, st) => { map.setPaintProperty(id, 'circle-radius', r); map.setPaintProperty(id, 'circle-stroke-width', st); };
-  t('f-titolo', Math.max(10, 0.017 * w)); t('f-guide-et', Math.max(8, 0.0135 * w)); t('f-tacc-et', Math.max(8, 0.0135 * w));
+  t('f-titolo', Math.max(10, 0.017 * w)); t('f-guide-et', Math.max(8, 0.0125 * w)); t('f-tacc-et', Math.max(8, 0.0135 * w));
   const r = Math.min(Math.max(3.5, 0.0065 * w), 9);
-  c('maniglie', r, Math.max(1.5, r * 0.3)); c('f-tacc-pt', Math.max(2, 0.0035 * w), Math.max(1, 0.0035 * w * 0.45));
+  c('maniglie', r, Math.max(1.5, r * 0.3)); const rp = Math.max(2, 0.0035 * w), sp = Math.max(1, 0.0035 * w * 0.45);   // tacche normali piccole; gli estremi della via grandi come le maniglie
+  map.setPaintProperty('f-tacc-pt', 'circle-radius', ['case', ['==', ['get', 'estremo'], 1], r, rp]);
+  map.setPaintProperty('f-tacc-pt', 'circle-stroke-width', ['case', ['==', ['get', 'estremo'], 1], Math.max(1.5, r * 0.3), sp]);
 }
 
 // Ridisegna tutto cio che dipende dal tratto scelto [da, a] (distanze assolute).
@@ -90,7 +92,12 @@ function aggiorna() {
   imposta('tratto', { type: 'Feature', properties: {}, geometry: unaLinea(percorsoSotto(P, lo, hi).parti) });
   const km = st.lunghezza_m >= 1000 ? `${fmt(st.lunghezza_m / 1000, 1)} km` : `${fmt(st.lunghezza_m)} m`;
   // Su un tratto breve la fascia è stretta: la riga resta corta (lunghezza, salita, discesa) per non sovrapporsi alle tacche; pendenza media e esagerazione sono nella scheda.
-  const qq = st.q_inizio != null && st.q_fine != null ? `${fmt(st.q_inizio)} → ${fmt(st.q_fine)} m  ·  ` : '';
+  const etQ = [[lo, st.q_inizio, 'Quota partenza'], [hi, st.q_fine, 'Quota arrivo']].filter(([m, q]) => q != null && m >= S.fin.m0 && m <= S.fin.m1)
+    .map(([m, q, n]) => fascia.etichettaQuota(m - off, q, `${n}\n${fmt(q, 1)} m`));
+  imposta('f-guide-et', FC([...(S.guideEt || []), ...etQ.map(e => e.punto)]));
+  imposta('f-guide', FC([...(S.guideLin || []), ...etQ.map(e => e.filo)]));
+  const qv0 = quotaA(p, 0), qv1 = quotaA(p, lung);   // quote dell'intera via (le etichette sul grafico sono quelle del tratto scelto)
+  const qq = qv0 != null && qv1 != null ? `Quota partenza ${fmt(qv0, 1)} m  ·  Quota arrivo ${fmt(qv1, 1)} m  ·  ` : '';
   const stat = st.lunghezza_m < 150
     ? `${qq}${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m`
     : `${qq}${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m  ·  pend. media ${fmt(st.pend_media_pct, 1)}%  ·  altezze ×${fmt(fascia.esagerazione, 1)}${fascia.esagerazione === 1 ? ' (scala reale)' : ''}`;
@@ -505,7 +512,7 @@ async function avvio() {
       'fill-extrusion-height': ['*', ['get', 'h'], esagerazione], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.85 } }, prima);
     testo('tenda-et', 'tenda-et', { 'text-anchor': 'bottom', 'text-offset': [0, -1.8], 'text-size': 13, 'text-font': ['Noto Sans Bold'], visibility: 'none', 'text-pitch-alignment': 'viewport' });
     map.addLayer({ id: 'maniglie', type: 'circle', source: 'maniglie',
-      paint: { 'circle-radius': 8, 'circle-color': '#fff', 'circle-stroke-color': '#1d2330', 'circle-stroke-width': 2.5 } });
+      paint: { 'circle-radius': 8, 'circle-color': '#d62828', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
     map.addLayer({ id: 'sonda', type: 'circle', source: 'sonda',
       paint: { 'circle-radius': 6, 'circle-color': '#1f6f8b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
     map.addLayer({ id: 'sonda-gl', type: 'line', source: 'sonda-gl', paint: { 'line-color': '#1d2330', 'line-width': 1.2, 'line-dasharray': [2, 2] } });

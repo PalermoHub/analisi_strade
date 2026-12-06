@@ -131,6 +131,14 @@ export function creaFascia(input, profilo, esag = null, bearing = 0) {
       }
       return { linee, etichette };
     },
+    // Etichetta con la quota (m = distanza nella fascia): sta nello spazio libero sopra la curva, collegata al suo punto da un filo.
+    // Vicino ai bordi del pannello il testo si apre verso l'interno, altrimenti esce dal grafico.
+    etichettaQuota(m, q, testo) {
+      const x = xu(m), t = m / lung, alto = nBase + lato * (H + banda * 0.2);
+      const verso = t < 0.15 ? 1 : t > 0.85 ? -1 : 0;
+      const ancora = verso === 0 ? 'center' : (verso > 0) !== capovolto ? 'left' : 'right';
+      return { punto: punto(dalPiano(x, alto), { testo, ang: angTesto, ancora }), filo: linea([pf(m, q), dalPiano(x, alto - lato * banda * 0.02)]) };
+    },
     tacchetti() {
       const sd = passoBello(lung, 5), linee = [], etichette = [], filetti = [], punti = [];
       const km = lung >= 2000;
@@ -138,13 +146,14 @@ export function creaFascia(input, profilo, esag = null, bearing = 0) {
         const x = xu(m);
         linee.push(linea([dalPiano(x, nBase), dalPiano(x, nBase - lato * 0.012 * Lr)]));
         filetti.push(linea([dalPiano(x, nBase), percorsoPuntoA(P, m)]));
-        punti.push(punto(dalPiano(x, nBase), {}));
+        punti.push(punto(dalPiano(x, nBase), { estremo: m === 0 ? 1 : 0 }));
         etichette.push(punto(dalPiano(x, nBase - lato * 0.012 * Lr), {
           testo: km ? `${+(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`, ang: angTesto }));
       }
+      if (lung - (Math.floor(lung / sd + 1e-9) * sd) > 1e-6) punti.push(punto(dalPiano(xu(lung), nBase), { estremo: 1 }));   // anche la fine della via ha il suo punto
       return { linee, etichette, filetti, punti };
     },
-    titolo: (testo, extra = {}) => punto(dalPiano((umin + umax) / 2, nBase + lato * (H + banda / 2)), { testo, ang: angTesto, ...extra }),
+    titolo: (testo, extra = {}) => punto(dalPiano((umin + umax) / 2, nBase + lato * (H + banda * 0.62)), { testo, ang: angTesto, ...extra }),
     collegamenti(da, a) {
       return [da, a].map(m => linea([percorsoPuntoA(P, m), pf(m, null)]));
     },
