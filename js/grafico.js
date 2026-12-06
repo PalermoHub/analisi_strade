@@ -30,7 +30,7 @@ export function creaGrafico(host, { onSonda }) {
     sc = scale(p, W, inv);
     const passo = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(t => (sc.qmax - sc.qmin) / t <= 4) || 500;
     for (let v = Math.ceil(sc.q0 / passo) * passo; v <= sc.q1; v += passo) {
-      svg.append(s('line', { x1: M.l, x2: W - M.r, y1: sc.y(v), y2: sc.y(v), stroke: '#e3e5ea' }));
+      svg.append(s('line', { x1: M.l, x2: W - M.r, y1: sc.y(v), y2: sc.y(v), style: 'stroke:var(--line)' }));
       const t = s('text', { x: M.l - 4, y: sc.y(v) + 3, 'text-anchor': 'end' }); t.textContent = `${v}`; svg.append(t);
     }
     const km = sc.lung >= 2000, pa = [500, 1000, 2000, 5000, 10000].find(t => sc.lung / t <= 5) || 20000;
@@ -54,8 +54,8 @@ export function creaGrafico(host, { onSonda }) {
     gSel.setAttribute('clip-path', 'url(#gr-clip)');
     svg.append(g, gSel);
     for (const sg of p.segmenti) svg.append(s('path', { d: linea(sg), fill: 'none', stroke: '#7a1f94', 'stroke-width': 1.5 }));
-    cur = s('line', { y1: M.t, y2: H - M.b, stroke: '#1d2330', 'stroke-width': 1, visibility: 'hidden' });
-    curTxt = s('text', { 'text-anchor': 'middle', y: M.t + 8, visibility: 'hidden', style: 'font-weight:700;fill:#1d2330;paint-order:stroke;stroke:#fff;stroke-width:3px' });
+    cur = s('line', { y1: M.t, y2: H - M.b, style: 'stroke:var(--ink)', 'stroke-width': 1, visibility: 'hidden' });
+    curTxt = s('text', { 'text-anchor': 'middle', y: M.t + 8, visibility: 'hidden', style: 'font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--sup);stroke-width:3px' });
     svg.append(cur, curTxt);
     evidenzia(...sel);
   }

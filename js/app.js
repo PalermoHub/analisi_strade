@@ -2,6 +2,7 @@
 import { statisticheTratto, quotaA, sottoProfilo, indicatoriVia, ciclabilita, barrierePendenza } from './profilo.js';
 import { creaPercorso, percorsoPuntoA, percorsoSotto, percorsoProietta, percorsoPunti } from './geo.js';
 import { creaFascia } from './fascia.js?v=2';
+import { iniziaTema, mappaBase, alterna, scuro, sulCambio, LUNA, SOLE } from './tema.js';
 import { creaTenda, etichetteTenda } from './tenda.js';
 import { creaFiltri } from './filtri.js?v=5';
 import { creaRicerca } from './ricerca.js?v=8';
@@ -34,6 +35,7 @@ const FC = f => ({ type: 'FeatureCollection', features: f });
 const classe = p => (p <= 5 ? 'agevole' : p <= 8 ? 'impegnativa' : p <= 12 ? 'difficile' : 'non accessibile');
 
 let daEvidenziare = null, resDati = null, accDati = null, isoDati = null, incDati = null, tabAcc, tabIso, tabInc, tabPerc, tabRag, mappaIso, mappaPerc, mappaRag, filtri, ricerca, scheda, pannello, misura, territoriDati = null, territoriGeo = null, modo3d = false, satellite = false, rilievoOn = true, areeOn = false, areeDati = null, esagerazione = 5, vie = [], perId = new Map(), feat = new Map(), map, S = null, trascinando = null, correnteId = null;
+iniziaTema();
 
 function imposta(nome, dati) { map.getSource(nome).setData(dati); }
 
@@ -425,6 +427,7 @@ async function avvio() {
   map.on('mousemove', e => { posMouse.textContent = `Lat ${e.lngLat.lat.toFixed(5)} · Lon ${e.lngLat.lng.toFixed(5)}`; });
   map.on('mouseout', () => { posMouse.textContent = 'Lat — · Lon —'; });
   map.on('load', async () => {
+    mappaBase(map);
     // Crediti della mappa chiusi di default (si aprono dal pulsante «i»).
     const attr = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
     attr?.removeAttribute('open'); attr?.classList.remove('maplibregl-compact-show');
@@ -642,6 +645,7 @@ function creaBarraMappa(mappa, home, info) {
     bussola: '<g class="ago"><path d="M12 2.5l6.5 18-6.5-4.5-6.5 4.5z" fill="currentColor"/></g>',
     schermo: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     freccia: '<path d="M15 6l-6 6 6 6"/>',
+    tema: LUNA,
   };
   const el = document.createElement('div');
   el.className = 'maplibregl-ctrl barra-mappa';
@@ -719,9 +723,17 @@ function creaBarraMappa(mappa, home, info) {
     voce('tabella', 'Tabella strade raggiunte', () => { const t = $('rag-tabella'), c = t.classList.toggle('chiusa'); b.tabella.setAttribute('aria-pressed', String(!c)); mappa.resize(); }, { id: 'b-tabella', premuto: 'true' }),
     voce('cond', 'Condividi la vista', condividiVista),
     voce('schermo', 'Schermo intero', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), { cl: 'bm-schermo' }),
+    voce('tema', 'Tema scuro', alterna, { id: 'b-tema', premuto: String(scuro()) }),
     voce('info', 'Guida e fonti', () => info.apri('guida')),
   ], 'bm-str');
   b.tabella.hidden = true;
+  sulCambio(sc => {   // icona e testo seguono il tema
+    b.tema.querySelector('svg').innerHTML = sc ? SOLE : LUNA;
+    b.tema.querySelector('.bm-et').textContent = b.tema.dataset.tip = sc ? 'Tema chiaro' : 'Tema scuro';
+    b.tema.setAttribute('aria-pressed', String(sc));
+  });
+  b.tema.querySelector('svg').innerHTML = scuro() ? SOLE : LUNA;
+  b.tema.querySelector('.bm-et').textContent = b.tema.dataset.tip = scuro() ? 'Tema chiaro' : 'Tema scuro';
   if (matchMedia('(max-width:640px)').matches) { $('rag-tabella').classList.add('chiusa'); b.tabella.setAttribute('aria-pressed', 'false'); }   // telefono: il foglio parte chiuso
   testa.append(esp);
   el.append(testa, nav, livelli, strumenti);
