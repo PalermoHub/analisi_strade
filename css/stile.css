@@ -658,7 +658,7 @@ body{grid-template-rows:minmax(0,1fr)}
 
 /* v81: testata con la favicon e livelli annidati */
 .bm-esp{height:2.75rem!important;margin-bottom:.125rem}
-.bm-logo{flex:none;display:grid;place-items:center;width:2rem;height:2rem;margin-left:-.25rem;border-radius:.625rem;background:var(--acc-s);color:var(--acc)}
+.bm-logo{flex:none;display:grid;place-items:center;width:2rem;height:2rem;margin-left:-.25rem;border-radius:.625rem;background:rgb(240 160 48/.24);color:#e08a14}
 .bm-logo svg{width:1.25rem;height:1.25rem}
 .bm-tit{display:flex;flex-direction:column;line-height:1.15}
 .bm-tit strong{font-size:var(--t-m);font-weight:600;letter-spacing:-.01em}
@@ -876,10 +876,10 @@ body{grid-template-rows:minmax(0,1fr)}
 #tp-raggio [hidden]{display:none!important}
 
 /* Effetto al passaggio sulla barra mappa (v134): il riflesso segue il cursore (--bx/--by sulla barra, --mx/--my sulla voce, da js/app.js),
-   il bordo si accende solo vicino al cursore e l'icona rimbalza a molla. Il colore della luce cambia col tema: chiaro = azzurro
-   dell'accento (il bianco sul bianco non si vedrebbe), scuro = bianco appena accennato.
+   il bordo si accende solo vicino al cursore e l'icona rimbalza a molla. Il colore della luce cambia col tema: chiaro = arancio
+   del progetto (il bianco sul bianco non si vedrebbe), scuro = bianco appena accennato.
    Niente pseudo-elementi né overflow: ::before è il suggerimento, ::after il pallino di stato. */
-.barra-mappa{--lume:31 111 139;--lume-anello:22 92 118;--lume-b:.13;--lume-v:.2}
+.barra-mappa{--lume:240 160 48;--lume-anello:226 134 14;--lume-b:.18;--lume-v:.26}
 :root[data-theme=dark] .barra-mappa{--lume:255 255 255;--lume-b:.07;--lume-anello:255 255 255;--lume-v:.12}
 @media (hover:hover) and (pointer:fine){
   .barra-mappa{--bx:50%;--by:50%;position:relative;transition:width .2s ease}
