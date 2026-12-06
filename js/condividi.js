@@ -20,17 +20,17 @@ const campi = forma => v => {
 };
 
 export const TAB = ['scheda', 'accessibilita', 'raggio', 'isocrone', 'percorso', 'incidenti', 'misura'];
-const FILTRI = ['circ', 'quart', 'upl', 'via', 'classe', 'tipo', 'strada', 'ciclo', 'barr'];
+const FILTRI = ['circ', 'quart', 'upl', 'via', 'classe', 'tipo', 'strada', 'ciclo', 'barr', 'senso', 'verso'];
 
 const CAMPI = {
   c: lonlat, z: v => num(v, 0, 24), b: v => num(v, -360, 360), p: v => num(v, 0, 85),
   f: v => { const o = campi(Object.fromEntries(FILTRI.map(k => [k, testo])))(v); return o; },
   via: v => (typeof v === 'string' && /^[\w.-]{1,40}$/.test(v) ? v : undefined),
   tr: v => coppia(v, x => num(x, 0, 1e6)),
-  d3: flag, es: v => num(v, 1, 10), sat: flag, ril: flag, ar: flag, ci: flag, pa: flag,
+  d3: flag, es: v => num(v, 1, 10), sat: flag, ril: flag, ar: flag, sm: flag, vs: flag, ci: flag, pa: flag,
   t: unoDi(...TAB),
-  rag: campi({ c: lonlat, t: v => num(v, 1, 30), v: v => num(v, 0.8, 1.8), s: flag, p: testo }),
-  per: campi({ a: lonlat, b: lonlat, l: v => num(v, 3, 12) }),
+  rag: campi({ c: lonlat, t: v => num(v, 1, 30), v: v => num(v, 0.8, 1.8), s: flag, p: testo, ar: flag }),
+  per: campi({ a: lonlat, b: lonlat, l: v => num(v, 3, 12), m: unoDi('carrozzina', 'bici', 'ebike') }),
   iso: campi({ mezzo: unoDi('piedi', 'carrozzina', 'bici', 'ebike'), classe: v => (Number.isInteger(v) && v >= 0 && v <= 4 ? v : undefined),
     cat: unoDi('fermata', 'scuola', 'ps', 'uffici', 'monumenti'), gruppo: unoDi('tot', 'o65', 'u15'), soglia: unoDi(5, 10, 15),
     livello: unoDi('circ', 'quart', 'upl'), vista: unoDi('p', 'c', 'x'), criterio: unoDi('quota', 'persone', 'senza') }),

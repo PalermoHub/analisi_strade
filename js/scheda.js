@@ -3,7 +3,7 @@
 import { creaGrafico } from './grafico.js';
 import { conIcona } from './icone.js?v=1';
 import { testoAccessibilita, COLORI_LIVELLO } from './accessibilita.js?v=5';
-import { LIVELLI_CICLO, ESITI_NORMA, quotaA } from './profilo.js';
+import { LIVELLI_CICLO, ESITI_NORMA, quotaA, categoriaCiclo } from './profilo.js';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
 const ICONE = {
@@ -88,6 +88,25 @@ export const REGOLARITA = { excellent: 'eccellente', good: 'buona', intermediate
 export const TRACKTYPE = { grade1: 'grado 1 · solido, asfaltato o compattato', grade2: 'grado 2 · prevalentemente solido, ghiaia', grade3: 'grado 3 · misto, solido e molle',
   grade4: 'grado 4 · prevalentemente molle, erba e terra', grade5: 'grado 5 · molle, terra o erba, spesso impraticabile' };
 
+// Senso di marcia (scripts/sensi_marcia.py): `su` = % della lunghezza della via a senso unico (assente = nessun tratto a senso unico);
+// `sv` = verso della marcia rispetto al profilo (+1 da partenza ad arrivo, -1 il contrario), solo se la via è quasi tutta nello stesso verso;
+// `bc` = % dei tratti a senso unico dove in bici si può andare anche contromano.
+export function righeSensi(v, fmt = x => String(Math.round(x))) {
+  const su = v.su || 0;
+  const righe = [['Senso di marcia', su >= 100 ? 'Senso unico' : su ? `Misto · ${su}% a senso unico` : 'Doppio senso']];
+  if (v.sv) {
+    righe.push(['Verso di marcia', v.sv > 0 ? 'Da partenza ad arrivo' : 'Da arrivo a partenza']);
+    if (v.salita_m != null && v.discesa_m != null) {
+      const [sal, disc] = v.sv > 0 ? [v.salita_m, v.discesa_m] : [v.discesa_m, v.salita_m];   // contro il profilo la salita diventa discesa
+      righe.push(['Dislivello in marcia', `+${fmt(sal)} · −${fmt(disc)} m`]);
+    }
+  }
+  if (v.p90m != null) righe.push(['Ciclabilità nel verso di marcia', `${categoriaCiclo(v.p90m)} · salita al 90° pct ${fmt(v.p90m)}%`]);
+  if (v.p90c != null) righe.push(['Ciclabilità contromano', `${categoriaCiclo(v.p90c)} · salita al 90° pct ${fmt(v.p90c)}%`]);
+  if (su) righe.push(['In bici', v.bc >= 100 ? 'Anche contromano' : v.bc ? `Contromano su ${v.bc}% dei tratti a senso unico` : 'Solo nel verso di marcia']);
+  return { righe, nota: 'Dal tag OpenStreetMap oneway (e dal senso implicito di rotatorie e svincoli). La percentuale è sulla lunghezza della via. «Doppio senso» vuol dire che OpenStreetMap non segna alcun tratto a senso unico: non è una verifica sul posto. «Ciclabilità» per verso conta solo la salita (le discese valgono 0) con le soglie del livello Ciclabilità; il contromano vale solo dove è consentito. «Verso di marcia» è dato solo se quasi tutta la via va nello stesso verso del profilo; «Dislivello in marcia» è la salita e la discesa che si fanno percorrendola nel verso consentito. «In bici»: contromano ammesso dove OpenStreetMap lo segna (oneway:bicycle=no, corsie contromano). I singoli tratti con le frecce si vedono dal livello «Sensi di marcia» della mappa.' };
+}
+
 export function righeFondo(v, tipi, fmt) {
   const tot = v.tag_m || 0;
   const elenco = (campo, nomi) => (v[campo] || []).map(([k, m]) => `${nomi[k] || k}${tot ? ` ${Math.max(1, Math.round(m / tot * 100))}%` : ''}`).join(' · ');
@@ -108,8 +127,10 @@ export function creaScheda(host, { fmt, onSonda, onMappa, onCursore, onMisura, t
     const tri = el('button', 'tri', '▼'); tri.type = 'button'; tri.setAttribute('aria-expanded', String(aperta)); tri.setAttribute('aria-label', `Apri o chiudi: ${titolo}`);
     tri.addEventListener('click', () => { const chiusa = c.dataset.chiusa !== 'true'; c.dataset.chiusa = String(chiusa); tri.setAttribute('aria-expanded', String(!chiusa)); });
     t.append(tri, icona(chiave === 'territorio' ? 'territorio' : chiave === 'civici' ? 'civici' : chiave === 'profilo' ? 'profilo' : chiave === 'usi' ? 'uso' : 'strada'), el('h3', '', titolo));
-    if (pillola) t.append(pillola);
-    if (mappa) { const b = conIcona(el('button', 'btn-mappa', 'Mappa'), 'mappa'); b.type = 'button'; b.addEventListener('click', mappa); t.append(b); }
+    // con la pillola il nome sta da solo sulla prima riga e i badge (pillola, Mappa) vanno sotto
+    const badge = pillola ? el('div', 'card-badge') : t;
+    if (pillola) { badge.append(pillola); t.append(badge); }
+    if (mappa) { const b = conIcona(el('button', 'btn-mappa', 'Mappa'), 'mappa'); b.type = 'button'; b.addEventListener('click', mappa); badge.append(b); }
     const corpo = el('div', 'card-corpo'); c.append(t, corpo);
     return { c, corpo };
   }
@@ -144,6 +165,7 @@ export function creaScheda(host, { fmt, onSonda, onMappa, onCursore, onMisura, t
     const ident = [['Categoria', sent ? 'Sentiero' : 'Strada'], ['Lunghezza', km]];
     if (v.cod_via) ident.push(['Codice via', String(v.cod_via)], ['Tipo · odonimo', [v.tipo_odonimo, v.odonimo].filter(Boolean).join(' · ') || '—']);
     gruppo('Identificazione', ident, v.cod_via ? testoCodiceVia(v) : null);
+    if (!sent) { const { righe, nota: ns } = righeSensi(v, fmt); gruppo('Viabilità', righe, ns); }
     { const { righe, nota: nf } = righeFondo(v, tipi, fmt); gruppo('Fondo e superficie', righe, nf); }
     if (q.length) {
       const q0 = quotaA(p, 0), q1 = quotaA(p, p.d[p.d.length - 1]);   // intera via, nel verso del tracciato

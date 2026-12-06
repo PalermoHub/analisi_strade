@@ -179,6 +179,7 @@ body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto mi
 .card[data-chiusa=true] .card-corpo{display:none}
 .card-testa .ico{flex:none;width:1.1rem;height:1.1rem;color:var(--c-t4)}
 .card-testa h3{flex:1;min-width:0;margin:0;font-size:var(--t-m);font-weight:600}
+.card-badge{flex:0 0 100%;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding-left:calc(1.2rem + 1.1rem + 1rem)}
 .pill{display:inline-block;padding:.125rem .75rem;border-radius:var(--r-s);background:var(--warm);color:var(--ink);font-size:var(--t-xs);font-weight:600;white-space:nowrap}
 .pill.ok{background:#2a9d8f;color:#fff}.pill.no{background:#c0392b;color:#fff}.pill.inc{background:var(--warm)}.pill.nd{background:#9aa0ad;color:#fff}
 .btn-mappa{font:inherit;font-size:var(--t-xs);padding:.12rem .75rem;border:1px solid var(--line);border-radius:var(--r-s);background:var(--sup);color:var(--mute);cursor:pointer}
@@ -871,3 +872,5 @@ body{grid-template-rows:minmax(0,1fr)}
 :root[data-theme=dark] .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(1) hue-rotate(180deg)}
 :root[data-theme=dark] .maplibregl-ctrl-attrib a{color:var(--ink)}
 :root[data-theme=dark] .logo-ods img{background:#fff;border-radius:6px;padding:2px}
+
+#tp-raggio [hidden]{display:none!important}

@@ -11,8 +11,8 @@ const QUANDO = { piedi: 'a piedi', carrozzina: 'in carrozzina', bici: 'in bici',
 const NOTE_MEZZO = {
   piedi: 'A piedi: formula di Tobler (5 km/h sul piano, più lenti in salita e in discesa ripida). Nessun tratto è chiuso.',
   carrozzina: 'In carrozzina o con il passeggino: 4 km/h sul piano, più lenti in salita. Sono chiusi (in grigio) le scale e i tratti con pendenza locale oltre l’8%, il riferimento delle rampe. Non conosce fondo, larghezza, marciapiedi e scivoli.',
-  bici: 'In bici: 80 W di potenza sostenuta, circa 14 km/h sul piano con traffico e incroci, tetto 25 km/h in discesa. Dove la salita è troppo dura si scende e si spinge. Le scale sono chiuse (in grigio); corsie ciclabili, sensi unici e divieti non sono considerati.',
-  ebike: 'In e-bike: 80 W del ciclista più 250 W del motore, circa 19 km/h sul piano con traffico e incroci, assistenza fino a 25 km/h. Dove la salita è troppo dura si scende e si spinge. Le scale sono chiuse (in grigio); corsie ciclabili, sensi unici e divieti non sono considerati.',
+  bici: 'In bici: 80 W di potenza sostenuta, circa 14 km/h sul piano con traffico e incroci, tetto 25 km/h in discesa. Dove la salita è troppo dura si scende e si spinge. Le scale sono chiuse (in grigio); i sensi unici sono rispettati (il verso vietato è chiuso), salvo dove OpenStreetMap ammette il contromano in bici; corsie ciclabili e divieti non sono considerati.',
+  ebike: 'In e-bike: 80 W del ciclista più 250 W del motore, circa 19 km/h sul piano con traffico e incroci, assistenza fino a 25 km/h. Dove la salita è troppo dura si scende e si spinge. Le scale sono chiuse (in grigio); i sensi unici sono rispettati (il verso vietato è chiuso), salvo dove OpenStreetMap ammette il contromano in bici; corsie ciclabili e divieti non sono considerati.',
 };
 const GRUPPI = [['tot', 'Tutti'], ['o65', '65 anni e più'], ['u15', 'Meno di 15 anni']];
 const SOGLIE = [[5, '5 minuti'], [10, '10 minuti'], [15, '15 minuti']];

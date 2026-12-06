@@ -34,7 +34,7 @@
 
 <script>try{var t=localStorage.getItem('analisi-strade-tema');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark'){document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#12161d'}}catch(e){}</script>
 <link rel="stylesheet" href="css/maplibre-gl.css">
-<link rel="stylesheet" href="css/stile.css?v=124">
+<link rel="stylesheet" href="css/stile.css?v=126">
 
 <!-- Google Analytics: caricato dopo il primo rendering, per non rallentare l'avvio -->
 <script>
@@ -75,6 +75,8 @@
       <div class="combo"><input id="t-ciclo" type="text" placeholder="Tutte" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-ciclo"><ul id="l-ciclo" role="listbox" hidden></ul></div>
       <label for="t-barr">Barriere di pendenza</label>
       <div class="combo"><input id="t-barr" type="text" placeholder="Tutte" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-barr"><ul id="l-barr" role="listbox" hidden></ul></div>
+      <label for="t-senso">Senso di marcia</label>
+      <div class="combo"><input id="t-senso" type="text" placeholder="Tutti" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-senso"><ul id="l-senso" role="listbox" hidden></ul></div>
       <p class="pf-nota">La pendenza si sceglie dalla legenda. Le vie fuori filtro restano in mappa, smorzate.</p>
     </section>
     <div class="chips" id="chips" aria-label="Filtri attivi" hidden></div>
@@ -104,11 +106,17 @@
       <li><button type="button" data-tipo="sentiero" aria-pressed="false"><i class="tratteggio"></i>sentiero (tratteggio, stessi colori) <small></small></button></li>
     </ul>
     </div>
+    <div id="leg-verso" hidden>
+    <strong>Pendenza nel verso di marcia</strong> <small>(solo sensi unici con verso noto)</small>
+    <ul id="leg-verso-l"></ul>
+    </div>
     <div id="leg-iso" hidden></div>
     <div class="leg-sez">
       <label id="live-zoom-l" class="interr" title="A ogni filtro la mappa si adatta alle vie rimaste"><span>Live zoom</span><input id="live-zoom" type="checkbox" role="switch" checked><i class="sw" aria-hidden="true"></i></label>
       <label id="civici-l" class="interr" title="Numeri civici ANNCSU, dallo zoom 16"><span>Civici</span><input id="mostra-civici" type="checkbox" role="switch" checked><i class="sw" aria-hidden="true"></i></label>
       <label id="aree-l" class="interr" title="Aree pedonali e piazze (poligoni OpenStreetMap)"><span>Aree pedonali</span><input id="mostra-aree" type="checkbox" role="switch"><i class="sw" aria-hidden="true"></i></label>
+      <label id="sensi-l" class="interr" title="Tratti a senso unico con le frecce, dallo zoom 14,5 (OpenStreetMap)"><span>Sensi di marcia</span><input id="mostra-sensi" type="checkbox" role="switch"><i class="sw" aria-hidden="true"></i></label>
+      <label id="verso-l" class="interr" title="Colora i sensi unici per salita o discesa nel verso di marcia (blu in discesa, rosso in salita)"><span>Salita nel verso</span><input id="mostra-verso" type="checkbox" role="switch"><i class="sw" aria-hidden="true"></i></label>
       <label id="esag" class="leg-esag" title="Esagera le altezze rispetto alle distanze (1 = scala reale)"><span>Esagerazione</span> <input id="esag-r" type="range" min="1" max="10" step="0.5" value="5"> <output id="esag-v">×5</output></label>
     </div>
       </details>
@@ -181,7 +189,7 @@
           <li><strong>Linea tratteggiata</strong>: sentiero (stessi colori delle strade).</li>
         </ul>
         <p>Che cosa vuol dire «5%»? Che ogni 100 metri in avanti ci si alza di 5 metri. Il numero accanto a ogni voce dice quante vie ci sono in quella classe. <strong>Cliccando su una voce</strong> la mappa mostra solo quelle vie; cliccandoci di nuovo, tornano tutte.</p>
-        <p>Sotto la legenda ci sono quattro comandi: l’interruttore <strong>Live zoom</strong> (acceso di default) fa adattare la mappa alle vie rimaste ogni volta che cambi un filtro; l’interruttore <strong>Civici</strong> mostra i numeri civici (compaiono ingrandendo la mappa), l’interruttore <strong>Aree pedonali</strong> mostra o nasconde aree pedonali e piazze, e il cursore <strong>Esagerazione</strong> allarga le altezze del profilo disegnato in mappa, da ×1 (scala reale) a ×10, per vedere meglio anche le piccole salite.</p>
+        <p>Sotto la legenda ci sono sei comandi: l’interruttore <strong>Live zoom</strong> (acceso di default) fa adattare la mappa alle vie rimaste ogni volta che cambi un filtro; l’interruttore <strong>Civici</strong> mostra i numeri civici (compaiono ingrandendo la mappa), l’interruttore <strong>Aree pedonali</strong> mostra o nasconde aree pedonali e piazze, l’interruttore <strong>Sensi di marcia</strong> disegna le frecce sui tratti a senso unico (da OpenStreetMap, dallo zoom 14,5; un clic su una strada dice se quel tratto è a senso unico), l’interruttore <strong>Salita nel verso</strong> colora i sensi unici con verso noto per la pendenza <em>nel verso di marcia</em> (blu in discesa, verde in piano, arancio e rosso in salita; il resto resta grigio) e sostituisce la legenda della pendenza media con quella nuova, che funziona anch’essa da filtro (un clic su una fascia mostra solo quelle vie), e il cursore <strong>Esagerazione</strong> allarga le altezze del profilo disegnato in mappa, da ×1 (scala reale) a ×10, per vedere meglio anche le piccole salite.</p>
 
         <h3>4. Aree pedonali e vie pedonali</h3>
         <p>In città a piedi si va in due modi diversi, e la mappa li mostra in due modi diversi.</p>
@@ -219,7 +227,7 @@
         <figure><img src="img/guida/02-ricerca.jpg" alt="Casella di ricerca con scritto «Via Papa Giovanni» e un risultato sopra, «Via Papa Giovanni XXIII», con la lunghezza 0,5 km" loading="lazy" width="1440" height="900"><figcaption>Ricerca di una via: basta scrivere le prime lettere.</figcaption></figure>
 
         <h3>7. Filtrare per zona</h3>
-        <p>Il pulsante arancione a destra della ricerca (o il tasto <kbd>F</kbd>) apre i <strong>filtri per territorio</strong>: <strong>Circoscrizione</strong>, <strong>Quartiere</strong> e <strong>UPL</strong> (Unità di primo livello, una suddivisione statistica più piccola), <strong>Tipo di strada</strong> (residenziale, di servizio, scalinata, sentiero, pista ciclabile…, con il numero di vie) e <strong>Ciclabilità</strong> (vie adatte alla bici, vie dove serve l’e-bike, vie difficili anche in e-bike: soglie di screening sul 90° percentile della pendenza) e <strong>Barriere di pendenza</strong> (nessuna barriera, ammessa con ripiani di sosta, oltre i limiti delle rampe: le soglie del D.M. 236/1989 spiegate nella scheda della via). I filtri si combinano: per esempio le vie dove serve l’e-bike <em>e</em> con barriere ammesse solo con ripiani. Scrivi per cercare, scegli la zona e la mappa mette in evidenza le vie di quella zona; le altre restano visibili ma sbiadite. «Azzera filtri» li toglie. Ogni filtro scelto compare come etichetta sopra la barra di ricerca e il pulsante dei filtri mostra quanti ne hai attivi.</p>
+        <p>Il pulsante arancione a destra della ricerca (o il tasto <kbd>F</kbd>) apre i <strong>filtri per territorio</strong>: <strong>Circoscrizione</strong>, <strong>Quartiere</strong> e <strong>UPL</strong> (Unità di primo livello, una suddivisione statistica più piccola), <strong>Tipo di strada</strong> (residenziale, di servizio, scalinata, sentiero, pista ciclabile…, con il numero di vie) e <strong>Ciclabilità</strong> (vie adatte alla bici, vie dove serve l’e-bike, vie difficili anche in e-bike: soglie di screening sul 90° percentile della pendenza) e <strong>Barriere di pendenza</strong> (nessuna barriera, ammessa con ripiani di sosta, oltre i limiti delle rampe: le soglie del D.M. 236/1989 spiegate nella scheda della via) e <strong>Senso di marcia</strong> (senso unico, misto o doppio senso, dal tag OpenStreetMap <em>oneway</em>; poi <em>senso unico in salita</em> e <em>in discesa</em>, quando nel verso di marcia si sale o si scende di almeno il 2%, e <em>candidata al contresenso ciclabile</em>: un senso unico che nel verso consentito sale di almeno il 3%, dove quindi in bici contromano si scenderebbe. È uno screening dalla sola pendenza: larghezza e traffico non sono noti). I filtri si combinano: per esempio le vie dove serve l’e-bike <em>e</em> con barriere ammesse solo con ripiani. Scrivi per cercare, scegli la zona e la mappa mette in evidenza le vie di quella zona; le altre restano visibili ma sbiadite. «Azzera filtri» li toglie. Ogni filtro scelto compare come etichetta sopra la barra di ricerca e il pulsante dei filtri mostra quanti ne hai attivi.</p>
         <figure><img src="img/guida/09-filtri.jpg" alt="Pannello dei filtri aperto sopra la ricerca, con le sei caselle Circoscrizione, Quartiere, UPL, Tipo di strada, Ciclabilità e Barriere di pendenza; le ultime due sono scelte («serve l’e-bike» e «ammessa con ripiani di sosta») e compaiono come etichette sopra la barra, con il numero 2 sul pulsante dei filtri" loading="lazy" width="1440" height="900"><figcaption>Il pannello dei filtri con due filtri combinati: ciclabilità e barriere di pendenza.</figcaption></figure>
 
         <h3>8. La scheda di una via</h3>
@@ -233,6 +241,7 @@
               <li><strong>Identificazione</strong>: categoria, lunghezza, codice via e denominazione d’ufficio.</li>
               <li><strong>Altimetria</strong>: <em>quota minima e massima</em> sul livello del mare, <em>salita e discesa</em> totali, <em>pendenza media</em>, <em>pendenza massima</em> (il punto più ripido, misurato su 20 metri) e <em>classe</em> (agevole, impegnativa, difficile…).</li>
               <li><strong>Pendenza e forma</strong>: il <em>90° percentile</em> della pendenza (la pendenza sotto cui sta il 90% del percorso), i metri di salita per chilometro, i tratti oltre il 5%, l’8% e il 12%, la <em>sinuosità</em> (lunghezza divisa per la distanza in linea d’aria: 1 è una retta) e la sinuosità per la pendenza.</li>
+              <li><strong>Viabilità</strong>: il <em>senso di marcia</em> (senso unico, misto o doppio senso, con la quota di via a senso unico), per i sensi unici il <em>verso di marcia</em> rispetto al profilo, il <em>dislivello in marcia</em> (la salita e la discesa lette nel verso consentito), la <em>ciclabilità nel verso di marcia</em> e <em>contromano</em> (conta solo la salita, con le soglie della ciclabilità) e se in bici si può andare anche contromano.</li>
               <li><strong>Barriere di pendenza</strong> e <strong>Ciclabilità</strong>: vedi sotto.</li>
               <li><strong>Accessibilità universale</strong> e <strong>Incidenti</strong> avvenuti sulla via.</li>
             </ul>
@@ -276,7 +285,7 @@
         <h3>12. Il tab «Isocrone»</h3>
         <p>Risponde a una domanda concreta: <strong>quanto la salita allontana le persone dai servizi?</strong> Si sceglie:</p>
         <ul>
-          <li>il <strong>mezzo</strong>: a piedi, in carrozzina (o con il passeggino), in bici o in e-bike. Per la carrozzina le scale e i tratti oltre l’8% di pendenza locale sono chiusi e compaiono in grigio; bici ed e-bike non salgono le scale. Passando da «In bici» a «In e-bike» si vede dove l’assistenza elettrica cambia ciò che si raggiunge;</li>
+          <li>il <strong>mezzo</strong>: a piedi, in carrozzina (o con il passeggino), in bici o in e-bike. Per la carrozzina le scale e i tratti oltre l’8% di pendenza locale sono chiusi e compaiono in grigio; bici ed e-bike non salgono le scale e rispettano i sensi unici (il verso vietato è chiuso, salvo il contromano ammesso in OpenStreetMap). Passando da «In bici» a «In e-bike» si vede dove l’assistenza elettrica cambia ciò che si raggiunge;</li>
           <li>il <strong>servizio</strong>: fermate, scuole, pronto soccorso, uffici comunali, monumenti;</li>
           <li>la <strong>fascia d’età</strong> dei residenti: tutti, 65 anni e più, meno di 15 anni;</li>
           <li>il <strong>tempo</strong> di viaggio: 5, 10 o 15 minuti;</li>
@@ -286,10 +295,11 @@
         <figure><img src="img/guida/07-isocrone.jpg" alt="Tab Isocrone con il mezzo In carrozzina scelto, la vista Solo ciò che si perde, la legenda in basso a sinistra e, sulla mappa, i tratti persi in magenta" loading="lazy" width="1440" height="900"><figcaption>Il tab «Isocrone» in carrozzina, vista «Solo ciò che si perde»: in magenta i tratti che con la pendenza o con il limite dell’8% escono dai 10 minuti.</figcaption></figure>
 
         <h3>13. Il tab «Percorso»</h3>
-        <p>Calcola il <strong>percorso più rapido in carrozzina o con il passeggino</strong> tra due punti. Tocca la mappa per la partenza (A) e poi per l’arrivo (B): i punti si agganciano all’incrocio più vicino. Con il cursore scegli la <strong>pendenza massima</strong> (da 3% a 12%, di partenza 8%, il riferimento delle rampe): i tratti più ripidi e le scale restano esclusi.</p>
+        <p>Calcola il <strong>percorso più rapido</strong> tra due punti, <strong>in carrozzina (o con il passeggino), in bici o in e-bike</strong>: il mezzo si sceglie con i tre pulsanti in alto. In bici e in e-bike il percorso evita le scale e rispetta i sensi unici (salvo il contromano ammesso in OpenStreetMap) e non ha un limite di pendenza: la salita rallenta ma non chiude il tratto. Tocca la mappa per la partenza (A) e poi per l’arrivo (B): i punti si agganciano all’incrocio più vicino. Per la carrozzina un cursore sceglie la <strong>pendenza massima</strong> (da 3% a 12%, di partenza 8%, il riferimento delle rampe): i tratti più ripidi e le scale restano esclusi.</p>
         <ul>
           <li>Il risultato dà lunghezza, tempo, salita e discesa, pendenza massima e metri di tratti oltre il 5%, con il profilo altimetrico del percorso.</li>
-          <li>Dice anche di quanto il limite allunga la strada rispetto al percorso senza limite di pendenza.</li>
+          <li>Dà l’<strong>indice di deviazione</strong>: la lunghezza del percorso divisa per la distanza in linea d’aria (1 è una retta; 1,3 vuol dire il 30% in più).</li>
+          <li>In carrozzina dice anche di quanto il limite allunga la strada rispetto al percorso senza limite di pendenza; in bici e in e-bike, di quanto i sensi unici allungano il percorso rispetto a una rete senza sensi unici.</li>
           <li>Se con il limite scelto non esiste un percorso, indica il limite minimo con cui esiste e permette di usarlo.</li>
         </ul>
         <figure><img src="img/guida/13-percorso.jpg" alt="Tab Percorso con un percorso viola tra la partenza A e l’arrivo B, il cursore della pendenza massima all’8%, i risultati (4,24 km, 1 ora 7 minuti) e il profilo altimetrico del percorso" loading="lazy" width="1440" height="900"><figcaption>Un percorso in carrozzina con pendenza massima dell’8%: lunghezza, tempo e profilo.</figcaption></figure>
@@ -302,9 +312,9 @@
         <p><strong>Come si usa</strong></p>
         <ol>
           <li><strong>Scegli il punto di partenza.</strong> Trascina l’<em>omino</em> arancione dal pannello sulla mappa (come il Pegman di Google), oppure tocca direttamente un punto. Il punto si aggancia all’incrocio più vicino, entro 300 m; poi lo puoi trascinare per spostarlo e il calcolo si aggiorna subito.</li>
-          <li><strong>Scegli il profilo</strong> di chi cammina: Medio, Bambino, Incinta / bagagli, Anziano, Carrozzina. Ogni profilo imposta una velocità e se le scale sono consentite; se cambi a mano velocità o scale, il profilo diventa «Personalizzato».</li>
+          <li><strong>Scegli il profilo</strong> di chi cammina: Medio, Bambino, Incinta / bagagli, Anziano, Carrozzina, e in più <strong>Bici</strong> ed <strong>E-bike</strong>. Per i primi cinque ogni profilo imposta una velocità e se le scale sono consentite; se cambi a mano velocità o scale, il profilo diventa «Personalizzato». Bici ed e-bike usano invece lo stesso modello di velocità del tab «Percorso», chiudono le scale e rispettano i sensi unici: per loro i cursori di velocità e gli interruttori delle scale e delle salite non compaiono.</li>
           <li><strong>Regola il tempo</strong> a disposizione, da 1 a 30 minuti, e, se vuoi, la <strong>velocità</strong> (da 0,8 a 1,8 m/s).</li>
-          <li><strong>Accendi o spegni</strong> tre interruttori: «Consenti le scale», «Le salite rallentano», «Attendi ai semafori». Provare con e senza mostra quanto ciascun ostacolo pesa sul risultato.</li>
+          <li><strong>Accendi o spegni</strong> tre interruttori: «Consenti le scale», «Le salite rallentano», «Attendi ai semafori». Provare con e senza mostra quanto ciascun ostacolo pesa sul risultato. Un quarto interruttore, <strong>«Andata e ritorno»</strong>, cambia i colori: ogni strada mostra la differenza tra il tempo per tornare al punto di partenza e quello per arrivarci (blu: si torna prima, rosso: si torna dopo; fasce a −3, −1, +1, +3 e +6 minuti). A piedi la differenza viene solo dalle pendenze ed è piccola; in bici pesano anche i sensi unici.</li>
         </ol>
         <p><strong>Che cosa si vede.</strong> Le strade raggiungibili si colorano in base al tempo di cammino: dal più vicino (chiaro) al più lontano (scuro). Sotto i comandi, la legenda mostra la scala da 0 minuti al tempo scelto; puoi cambiare la tavolozza (Blu, Viridis, Magma, Verde, Caldo), e la scelta viene ricordata. Una riga di riepilogo dice quanti incroci e quanti chilometri di strade sono stati raggiunti.</p>
         <figure><img src="img/guida/16-dove-arrivo.jpg" alt="Tab Dove arrivo con l’omino, i profili di cammino, il cursore del tempo a 15 minuti e, in mappa, le strade raggiungibili colorate dal chiaro (vicino) allo scuro (lontano) attorno al punto di partenza" loading="lazy" width="1440" height="900"><figcaption>Il tab «Dove arrivo»: le strade raggiungibili in 15 minuti a piedi dal punto scelto (profilo Medio): 1.628 incroci e 103,2 km di strade.</figcaption></figure>
@@ -317,7 +327,7 @@
           <li>un tratto è colorato se si arriva al suo estremo entro il tempo scelto.</li>
         </ul>
         <figure><img src="img/guida/17-dove-arrivo-carrozzina.jpg" alt="Tab Dove arrivo con il profilo Carrozzina, scale escluse: la zona raggiunta è più piccola e frastagliata rispetto al profilo Medio, dallo stesso punto di partenza" loading="lazy" width="1440" height="900"><figcaption>Lo stesso punto con il profilo «Carrozzina»: senza scale e con velocità minore l’area raggiunta si riduce e cambia forma: 77,8 km di strade invece di 103,2.</figcaption></figure>
-        <p><strong>Condividere.</strong> Il pulsante di condivisione nella barra della mappa copia un link che conserva punto, tempo, velocità, scale e profilo: chi lo apre vede lo stesso risultato.</p>
+        <p><strong>Condividere.</strong> Il pulsante di condivisione nella barra della mappa copia un link che conserva punto, tempo, velocità, scale, profilo e andata/ritorno: chi lo apre vede lo stesso risultato.</p>
         <p class="guida-nota">Attenzione: le velocità dei profili sono preset editoriali tra 0,8 e 1,8 m/s, non misure su persone. Non sono noti marciapiedi, attraversamenti, cordoli, fondo e traffico: è uno strumento di screening, non un percorso verificato. Per un tragitto preciso in carrozzina usa il tab «Percorso».</p>
 
         <h3>15. Il tab «Incidenti»</h3>
@@ -325,6 +335,7 @@
         <ul>
           <li><strong>Anno per anno</strong>: quanti incidenti ci sono stati, quanti gravi e quanti mortali. Un anno senza barra (2019) non è un anno senza incidenti: è un dato che manca nella fonte.</li>
           <li><strong>Incidenti e pendenza</strong>: quanti incidenti per chilometro di strada in ciascuna classe di pendenza, per tutte le strade o separando principali e locali.</li>
+          <li><strong>Incidenti e senso di marcia</strong>: gli incidenti per chilometro di strada per i sensi unici, le vie miste e quelle a doppio senso, divisi tra vie fino al 5% e oltre il 5%. La fonte non dice in che verso viaggiava il veicolo, quindi non si può distinguere la salita dalla discesa; e i sensi unici sono spesso le strade più trafficate, dove il tasso senza traffico è più alto.</li>
           <li><strong>Le vie più pericolose</strong>: la classifica delle vie, per chilometro o in totale. Toccando una via si apre la sua scheda.</li>
         </ul>
         <p>In mappa non si disegnano i singoli incidenti: vengono evidenziate solo le vie della classifica.</p>
@@ -340,6 +351,7 @@
           <li>L’indice di accessibilità guarda pendenza e fondo stradale. <strong>Non</strong> misura marciapiedi, larghezza utile, scivoli, gradini o segnaletica tattile.</li>
           <li>Le vie molto corte (sotto i 100 metri) e i sentieri non hanno il punteggio di accessibilità.</li>
           <li>Le <strong>barriere di pendenza</strong> sono uno screening sulle soglie del D.M. 236/1989 fatto con quote del terreno (5 m): non vedono scivoli, gradini, cordoli, pendenza trasversale e ripiani già esistenti, e non sostituiscono il rilievo sul posto né il PEBA. Le fonti delle soglie sono manuali e guide tecniche: per un progetto va letto il testo ufficiale del decreto.</li>
+          <li>I <strong>sensi di marcia</strong> vengono dai tag di OpenStreetMap: «doppio senso» vuol dire che la mappa non segna alcun senso unico, non che sia verificato sul posto. Il verso lungo il profilo è dato solo per le vie quasi tutte nello stesso verso; i sensi variabili non sono disegnati. In una via pedonale mappata con <em>oneway</em> anche la bici risulta a senso unico. Un controllo di rete ha trovato poche anomalie (nodi senza uscita soprattutto su Viale Regione Siciliana); l’elenco va letto come lista da verificare.</li>
           <li>Gli incidenti sono quelli rilevati dalla Polizia Municipale, agganciati alla via più vicina; il tasso per chilometro non tiene conto del traffico.</li>
         </ul>
 
@@ -383,7 +395,7 @@
   <button type="button" data-az="incidenti" data-tab="tab-incidenti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19zM12 10v4.5M12 17.2v.3"/></svg>Incidenti</button>
 </nav>
 <script src="js/vendor/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=138"></script>
+<script type="module" src="js/app.js?v=153"></script>
 <script type="module" src="js/schede_app.js?v=6"></script>
 <script type="module" src="js/tooltip.js?v=2"></script>
 </body>

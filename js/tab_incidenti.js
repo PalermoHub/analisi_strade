@@ -1,6 +1,7 @@
 // Tab «Incidenti» del pannello destro: incidenti per anno, per classe di pendenza e le vie più pericolose.
 // Gli incidenti non sono disegnati: in mappa si evidenziano solo le vie della classifica.
-import { annate, righeClassi, lettura, classificaVie, COLORI_CLASSE } from './incidenti.js?v=2';
+import { annate, righeClassi, lettura, classificaVie, righeSenso, COLORI_CLASSE } from './incidenti.js?v=3';
+import { sensoVia } from './filtri.js?v=9';
 import { contenutoRiga, barraPiena } from './riga_classifica.js?v=1';
 
 import { conIcona } from './icone.js?v=1';
@@ -10,7 +11,7 @@ const GRUPPI = [['tutte', 'Tutte le strade'], ['principali', 'Strade principali'
 const ORDINI = [['km', 'Per km di strada'], ['totale', 'In totale']];
 const ICO = { tutte: 'strade', principali: 'principali', locali: 'locali', km: 'righello', totale: 'somma' };
 
-export function creaTabIncidenti(host, { dati, onVia, onMappa }) {
+export function creaTabIncidenti(host, { dati, vie, onVia, onMappa }) {
   let gruppo = 'tutte', ordine = 'km';
 
   function scelta(etichetta, voci, corrente, cambia) {
@@ -56,6 +57,20 @@ export function creaTabIncidenti(host, { dati, onVia, onMappa }) {
     return s;
   }
 
+  function sezSenso() {
+    const righe = righeSenso(dati, vie?.(), gruppo, sensoVia);
+    if (!righe.length) return el('span');
+    const s = el('section', 'inc-sez'), ul = el('ul', 'inc-classi');
+    s.append(el('h3', 'inc-h', 'Incidenti e senso di marcia'));
+    for (const r of righe) {
+      const li = el('li', 'inc-classe acc-btn');
+      li.append(...contenutoRiga({ nome: r.nome[0].toUpperCase() + r.nome.slice(1), grande: r.grande, barra: barraPiena(r.barra, '#5b6b8c'), scala: 'scala relativa al massimo', riga: r.riga }));
+      ul.append(li);
+    }
+    s.append(ul, el('p', 'misura-nota', 'Stesso tipo di strada scelto sopra. Il senso unico di una via viene da OpenStreetMap; «misto» è una via con solo una parte a senso unico. La fonte non indica il verso in cui viaggiava il veicolo, quindi non si può dire se l’incidente è avvenuto in salita o in discesa. Il tasso non tiene conto del traffico: le strade a senso unico sono spesso quelle più trafficate del centro.'));
+    return s;
+  }
+
   function sezVie() {
     const s = el('section', 'inc-sez');
     s.append(el('h3', 'inc-h', 'Le vie più pericolose'), scelta('Ordine', ORDINI, ordine, o => { ordine = o; }),
@@ -81,7 +96,7 @@ export function creaTabIncidenti(host, { dati, onVia, onMappa }) {
 
   function disegna() {
     if (!dati) { host.replaceChildren(el('p', 'misura-nota', 'Dati sugli incidenti non disponibili.')); return; }
-    host.replaceChildren(sezAnni(), sezPendenza(), sezVie(),
+    host.replaceChildren(sezAnni(), sezPendenza(), sezSenso(), sezVie(),
       el('p', 'misura-nota', `Incidenti rilevati dalla Polizia Municipale 2015+, agganciati alla via più vicina (${Math.round(dati.totale.agganciati / dati.totale.incidenti * 100)}% agganciato). In mappa non compare nessun incidente: sono evidenziate solo le vie della classifica.`));
   }
 

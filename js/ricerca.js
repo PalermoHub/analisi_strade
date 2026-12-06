@@ -1,4 +1,5 @@
 // Interfaccia di ricerca: suggerimenti, menu Circoscrizione/Quartiere/UPL e legenda-filtro, tutti sullo stesso stato (js/filtri.js).
+import { FASCE_VERSO, NOME_SENZA_VERSO, COLORE_SENZA_VERSO } from './filtri.js?v=9';
 const $ = id => document.getElementById(id);
 const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const EtichettaTipo = { civico: 'civico', circ: 'circoscr.', quart: 'quartiere', upl: 'UPL', via: 'via', sentiero: 'sentiero' };
@@ -85,7 +86,7 @@ export function creaRicerca(filtri, { onCambio, vaiA, onReset, civici }) {
   cerca.addEventListener('keydown', e => risultati._tasto?.(e));
   cerca.addEventListener('focus', () => { if (cerca.value) mostraSuggerimenti(); });
 
-  for (const liv of ['circ', 'quart', 'upl', 'strada', 'ciclo', 'barr']) {
+  for (const liv of ['circ', 'quart', 'upl', 'strada', 'ciclo', 'barr', 'senso']) {
     const input = $(`t-${liv}`), ul = $(`l-${liv}`);
     combo[liv] = { input, ul };
     const apri = filtra => {
@@ -114,9 +115,16 @@ export function creaRicerca(filtri, { onCambio, vaiA, onReset, civici }) {
   });
 
   // legenda-filtro: clic = mostra solo quella voce; secondo clic = toglie
-  const voci = [...document.querySelectorAll('.legenda button')];
+  // la legenda «Pendenza nel verso di marcia» si costruisce qui: ogni fascia è un pulsante come quelle della pendenza media
+  const ulVerso = $('leg-verso-l');
+  if (ulVerso) for (const [nome, colore] of [...FASCE_VERSO.map(f => [f.nome, f.colore]), [NOME_SENZA_VERSO, COLORE_SENZA_VERSO]]) {
+    const li = el('li'), b = el('button'), i = el('i'); b.type = 'button'; b.dataset.verso = nome; i.style.background = colore;
+    b.append(i, nome, el('small')); li.append(b); ulVerso.append(li);
+  }
+  const voci = [...document.querySelectorAll('.legenda button[data-classe], .legenda button[data-tipo], .legenda button[data-verso]')];
+  const dimVoce = b => (b.dataset.classe ? ['classe', b.dataset.classe] : b.dataset.verso ? ['verso', b.dataset.verso] : ['tipo', b.dataset.tipo]);
   for (const b of voci) b.addEventListener('click', () => {
-    const [dim, val] = b.dataset.classe ? ['classe', b.dataset.classe] : ['tipo', b.dataset.tipo];
+    const [dim, val] = dimVoce(b);
     filtri.imposta(dim, filtri.stato[dim] === val ? '' : val);
     aggiorna();
   });
@@ -132,10 +140,10 @@ export function creaRicerca(filtri, { onCambio, vaiA, onReset, civici }) {
   });
 
   // chip dei filtri in uso, sempre visibili sopra la barra
-  const ETIC = { circ: 'Circoscrizione', quart: 'Quartiere', upl: 'UPL', via: 'Via', classe: 'Pendenza', tipo: 'Tipo', strada: 'Tipo di strada', ciclo: 'Ciclabilità', barr: 'Barriere di pendenza' };
+  const ETIC = { circ: 'Circoscrizione', quart: 'Quartiere', upl: 'UPL', via: 'Via', classe: 'Pendenza', tipo: 'Tipo', strada: 'Tipo di strada', ciclo: 'Ciclabilità', barr: 'Barriere di pendenza', senso: 'Senso di marcia', verso: 'Pendenza nel verso' };
   function chips() {
     const box = $('chips'), s = filtri.stato, nodi = [];
-    for (const dim of ['circ', 'quart', 'upl', 'strada', 'ciclo', 'barr', 'via', 'classe', 'tipo']) {
+    for (const dim of ['circ', 'quart', 'upl', 'strada', 'ciclo', 'barr', 'senso', 'verso', 'via', 'classe', 'tipo']) {
       if (!s[dim]) continue;
       const nome = dim === 'via' ? (cerca.value || s.via) : s[dim];
       const c = el('span', 'chip'), x = el('button', '');
@@ -146,20 +154,20 @@ export function creaRicerca(filtri, { onCambio, vaiA, onReset, civici }) {
     }
     if (nodi.length > 1) { const z = el('button', 'chip azz', 'Azzera tutto'); z.type = 'button'; z.addEventListener('click', () => { filtri.reset(); cerca.value = ''; aggiorna(); }); nodi.push(z); }
     box.replaceChildren(...nodi); box.hidden = !nodi.length;
-    const n = ['circ', 'quart', 'upl', 'strada', 'ciclo', 'barr', 'classe', 'tipo'].filter(d => s[d]).length;
+    const n = ['circ', 'quart', 'upl', 'strada', 'ciclo', 'barr', 'senso', 'verso', 'classe', 'tipo'].filter(d => s[d]).length;
     $('n-filtri').textContent = n; $('n-filtri').hidden = !n;
   }
 
   function aggiorna() { segnaX();
     chips();
-    for (const liv of ['circ', 'quart', 'upl', 'strada', 'ciclo', 'barr']) {
+    for (const liv of ['circ', 'quart', 'upl', 'strada', 'ciclo', 'barr', 'senso']) {
       const { input } = combo[liv];
       if (document.activeElement !== input) input.value = nomeScelto(liv);
       input.classList.toggle('attivo', !!filtri.stato[liv]);
     }
-    const n = Object.fromEntries([...filtri.opzioni('classe'), ...filtri.opzioni('tipo')].map(o => [o.id, o.n]));
+    const n = Object.fromEntries([...filtri.opzioni('classe'), ...filtri.opzioni('tipo'), ...filtri.opzioni('verso')].map(o => [o.id, o.n]));
     for (const b of voci) {
-      const dim = b.dataset.classe ? 'classe' : 'tipo', val = b.dataset.classe || b.dataset.tipo, on = filtri.stato[dim] === val;
+      const [dim, val] = dimVoce(b), on = filtri.stato[dim] === val;
       b.setAttribute('aria-pressed', String(on));
       b.querySelector('small').textContent = fmt(n[val] ?? 0);
       b.disabled = !on && !n[val];

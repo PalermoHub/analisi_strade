@@ -65,3 +65,31 @@ export function incidentiVia(dati, id) {
   const manc = dati.anni_mancanti || [];
   return { n: v.n, gravi: v.g, mortali: v.m, anni: v.a.map((n, k) => ({ anno: dati.anni[k], n, mancante: manc.includes(dati.anni[k]) })) };
 }
+
+// Incidenti per senso di marcia (senso unico, misto, doppio senso, dal campo `su` di data/vie.json) e fascia di pendenza (fino al 5% / oltre).
+// Stessa regola di scripts/incidenti_lib.py `aggrega_classi`: solo strade con classe di pendenza, tasso = incidenti per km di via per anno.
+// Il verso di marcia degli incidenti non è nella fonte: si confronta il tipo di strada, non salita contro discesa.
+const PRINCIPALI = new Set(['motorway', 'motorway_link', 'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link']);
+const LOCALI = new Set(['residential', 'unclassified', 'living_street']);
+export const FILTRO_GRUPPO = { tutte: () => true, principali: v => PRINCIPALI.has(v.tipo), locali: v => LOCALI.has(v.tipo) };
+export function righeSenso(dati, vie, gruppo = 'tutte', sensoDi) {
+  if (!dati?.vie || !vie?.length) return [];
+  const ok = FILTRO_GRUPPO[gruppo] || FILTRO_GRUPPO.tutte, nomi = ['senso unico', 'misto', 'doppio senso'];
+  const acc = Object.fromEntries(nomi.map(n => [n, { piane: { km: 0, n: 0 }, ripide: { km: 0, n: 0 } }]));
+  for (const v of vie) {
+    if (v.categoria !== 'strada' || !CLASSI.some(([id]) => id === v.classe) || !ok(v)) continue;
+    const a = acc[sensoDi(v)]?.[v.classe === 'agevole' ? 'piane' : 'ripide'];
+    if (!a) continue;
+    a.km += v.lunghezza_m / 1000; a.n += dati.vie[v.id]?.n || 0;
+  }
+  const tasso = a => (a.km ? a.n / a.km / dati.n_anni : null);
+  const sorgenti = Object.values(acc).map(x => Math.max(tasso(x.piane) || 0, tasso(x.ripide) || 0, 0));
+  const max = Math.max(...sorgenti, 0);
+  return nomi.map(nome => {
+    const { piane, ripide } = acc[nome], km = piane.km + ripide.km, n = piane.n + ripide.n, t = km ? n / km / dati.n_anni : null;
+    const f = a => (tasso(a) == null ? '—' : num(tasso(a), 2));
+    return { nome, km, n, tasso: t, tasso_piane: tasso(piane), tasso_ripide: tasso(ripide), barra: max && t ? t / max : 0,
+      grande: t == null ? '—' : num(t, 2),
+      riga: t == null ? 'nessuna via' : `incidenti/km l’anno · ${mig(n)} su ${num(km)} km · fino al 5%: ${f(piane)} · oltre il 5%: ${f(ripide)}` };
+  });
+}

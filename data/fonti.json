@@ -40,6 +40,13 @@
      "url": "https://www.openstreetmap.org/copyright"
     },
     {
+     "nome": "Sensi di marcia (tag oneway e contromano in bici)",
+     "ente": "© contributori OpenStreetMap (oneway, junction=roundabout, oneway:bicycle, cycleway=opposite*), da estratto Geofabrik",
+     "uso": "Livello «Sensi di marcia» (frecce), filtri «Senso di marcia» e «Pendenza nel verso», righe della scheda (verso, dislivello e ciclabilità nel verso di marcia e contromano), candidate al contresenso ciclabile (screening dalla sola pendenza), percorso e «Dove arrivo» in bici ed e-bike, isocrone in bici, confronto andata/ritorno e incidenti per senso di marcia. Dato di mappa, non verificato sul posto: «doppio senso» vuol dire che OpenStreetMap non segna alcun senso unico.",
+     "licenza": "ODbL",
+     "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
      "nome": "Le aree pedonali – aggiornamento all'anno 2016",
      "ente": "Comune di Palermo, Area dei Lavori Pubblici e Manutenzioni, portale Open Data (dataset 850)",
      "uso": "Anno di istituzione, atti e superficie dichiarata, abbinati per nome alle piazze della mappa. Il dataset non ha geometrie.",
@@ -148,7 +155,7 @@
     {
      "nome": "Incidenti stradali 2015–2023 (manca il 2019)",
      "ente": "Comune di Palermo, Polizia Municipale, tramite il progetto DigitalTwin (elaborazione PalermoHub / OpenDataSicilia)",
-     "uso": "Conteggi per anno, per classe di pendenza e per via; gli incidenti non sono mostrati come punti. Agganciati alla via per nome e vicinanza (script scripts/incidenti_vie.py).",
+     "uso": "Conteggi per anno, per classe di pendenza e per via; gli incidenti non sono mostrati come punti. Agganciati alla via per nome e vicinanza (script scripts/incidenti_vie.py). Confronto per senso di marcia (da OpenStreetMap) e fascia di pendenza: la fonte non indica il verso del veicolo.",
      "licenza": "CC BY 4.0",
      "url": "https://github.com/PalermoHub"
     }

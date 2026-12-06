@@ -1,4 +1,4 @@
-// Percorso in carrozzina o con il passeggino: Dijkstra sul grafo di data/router_rete.json (scripts/isocrone.py, scrivi_router).
+// Percorso in carrozzina o con il passeggino (e, con gli stessi archi, in bici o in e-bike rispettando i sensi unici): Dijkstra sul grafo di data/router_rete.json (scripts/isocrone.py, scrivi_router).
 // Funzioni pure, testate con node --test. Il costo è il tempo di percorrenza (stesso modello delle isocrone «In carrozzina»);
 // un arco è chiuso se è una scala o se la sua pendenza locale (su 20 m) supera il limite scelto.
 export const LIMITE_STANDARD = 8;      // % — il riferimento delle rampe; l'utente lo cambia
@@ -8,7 +8,7 @@ const S_MAX = 0.40;                    // come in scripts/isocrone_lib.py: pende
 export const vTobler = s => 6 * Math.exp(-3.5 * Math.abs(s + 0.05)) / 3.6;                    // m/s, s = frazione con segno
 export const vCarrozzina = s => 0.8 * Math.min(vTobler(s), vTobler(0));                  // m/s: 0,8 Tobler, mai più veloce che sul piano
 
-// Grafo in forma compatta: archi[k] = [u, v, lunghezza_m, quota_u, quota_v, pmax_%, scala]; da ogni nodo si esce nei due versi.
+// Grafo in forma compatta: archi[k] = [u, v, lunghezza_m, quota_u, quota_v, pmax_%, scala, senso_bici]; da ogni nodo si esce nei due versi.
 export function creaGrafo({ nodi, archi, geom }) {
   const n = nodi.length / 2, grado = new Int32Array(n + 1);
   for (const a of archi) { grado[a[0] + 1]++; grado[a[1] + 1]++; }
@@ -23,8 +23,32 @@ export function pendenzaArco(a, verso) {
   if (a[3] == null || a[4] == null || !(a[2] > 0)) return 0;
   return Math.max(-S_MAX, Math.min(S_MAX, (a[4] - a[3]) / a[2] * verso));
 }
-export const chiuso = (a, limite) => a[6] === 1 || (a[5] ?? 0) > limite;
-export const costoArco = (a, verso) => a[2] / vCarrozzina(pendenzaArco(a, verso));
+// Bici ed e-bike: stessi modelli di scripts/isocrone_lib.py (potenza costante contro rotolamento, pendenza e aria; tetto 25 km/h; dove
+// conviene si scende e si spinge a 0,8 Tobler; 0,75 per semafori e traffico). Nessun limite di pendenza, ma i sensi unici contano.
+const FATTORE_URBANO = 0.75, V_MAX_BICI = 25 / 3.6, G = 9.81;
+function vPotenza(s, potenza, massa) {
+  const b = massa * G * (s + 0.008), k = 0.5 * 1.2 * 0.5, f = v => k * v ** 3 + b * v - potenza;
+  if (f(V_MAX_BICI) <= 0) return V_MAX_BICI;
+  let lo = 0, hi = V_MAX_BICI;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; }
+  return hi;
+}
+const conSpinta = (s, potenza, massa) => Math.max(FATTORE_URBANO * vPotenza(s, potenza, massa), 0.8 * vTobler(s));
+export const vBici = s => conSpinta(s, 80, 95);
+export const vEbike = s => conSpinta(s, 330, 105);
+export const MEZZI = {
+  carrozzina: { nome: 'In carrozzina', v: vCarrozzina, limite: true },
+  bici: { nome: 'In bici', v: vBici, sensiUnici: true },
+  ebike: { nome: 'In e-bike', v: vEbike, sensiUnici: true },
+};
+// `verso` (+1 da u a v, -1 da v a u) serve solo ai mezzi che rispettano i sensi unici: a[7] = +1 / -1 se l'arco si percorre in un solo verso.
+export function chiuso(a, limite, mezzo = 'carrozzina', verso = 0) {
+  if (a[6] === 1) return true;
+  const M = MEZZI[mezzo];
+  if (M.limite && (a[5] ?? 0) > limite) return true;
+  return !!(M.sensiUnici && verso && a[7] && a[7] !== verso);
+}
+export const costoArco = (a, verso, mezzo = 'carrozzina') => a[2] / MEZZI[mezzo].v(pendenzaArco(a, verso));
 
 // Piccolo heap binario di [costo, nodo].
 export class Heap {
@@ -40,7 +64,7 @@ export class Heap {
 
 // Percorso più rapido da `da` a `a` (indici di nodo) con pendenza locale ≤ `limite` (%; Infinity = nessun limite, le scale restano chiuse).
 // Restituisce { passi: [[arco, verso], ...], ...statistiche } oppure null se i due nodi non sono collegati.
-export function percorso(g, da, a, limite = LIMITE_STANDARD) {
+export function percorso(g, da, a, limite = LIMITE_STANDARD, mezzo = 'carrozzina', ignoraSensi = false) {
   if (da === a) return { passi: [], ...statistiche(g, []) };
   const dist = new Float64Array(g.n).fill(Infinity), prima = new Int32Array(g.n).fill(-1), h = new Heap();
   dist[da] = 0; h.push([0, da]);
@@ -50,8 +74,8 @@ export function percorso(g, da, a, limite = LIMITE_STANDARD) {
     if (u === a) break;
     for (let i = g.inizio[u]; i < g.inizio[u + 1]; i++) {
       const k = g.voce[i] >> 1, verso = (g.voce[i] & 1) ? -1 : 1, arco = g.archi[k];
-      if (chiuso(arco, limite)) continue;
-      const v = verso === 1 ? arco[1] : arco[0], nd = d + costoArco(arco, verso);
+      if (chiuso(arco, limite, mezzo, ignoraSensi ? 0 : verso)) continue;
+      const v = verso === 1 ? arco[1] : arco[0], nd = d + costoArco(arco, verso, mezzo);
       if (nd < dist[v]) { dist[v] = nd; prima[v] = g.voce[i]; h.push([nd, v]); }
     }
   }
@@ -59,20 +83,28 @@ export function percorso(g, da, a, limite = LIMITE_STANDARD) {
   const passi = [];
   for (let v = a; v !== da;) { const x = prima[v], k = x >> 1, verso = (x & 1) ? -1 : 1; passi.push([k, verso]); v = verso === 1 ? g.archi[k][0] : g.archi[k][1]; }
   passi.reverse();
-  return { passi, ...statistiche(g, passi) };
+  return { passi, ...statistiche(g, passi, mezzo) };
 }
 
-export function statistiche(g, passi) {
+export function statistiche(g, passi, mezzo = 'carrozzina') {
   const r = { lunghezza_m: 0, tempo_s: 0, salita_m: 0, discesa_m: 0, pmax_pct: 0, senza_quota_m: 0, oltre5_m: 0 };
   for (const [k, verso] of passi) {
     const a = g.archi[k];
-    r.lunghezza_m += a[2]; r.tempo_s += costoArco(a, verso); r.pmax_pct = Math.max(r.pmax_pct, a[5] ?? 0);
+    r.lunghezza_m += a[2]; r.tempo_s += costoArco(a, verso, mezzo); r.pmax_pct = Math.max(r.pmax_pct, a[5] ?? 0);
     if (a[5] > 5) r.oltre5_m += a[2];
     if (a[3] == null || a[4] == null) r.senza_quota_m += a[2];
     else { const dq = (a[4] - a[3]) * verso; if (dq > 0) r.salita_m += dq; else r.discesa_m -= dq; }
   }
   return r;
 }
+
+// Distanza in linea d'aria (m) tra due punti [lon, lat]; equirettangolare, basta a questa scala.
+export function distanzaRetta(a, b) {
+  const kx = 111320 * Math.cos((a[1] + b[1]) / 2 * Math.PI / 180), ky = 110540;
+  return Math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * ky);
+}
+// Indice di deviazione: lunghezza del percorso ÷ distanza in linea d'aria (1 = rettilineo); null se i due punti coincidono (< 20 m).
+export const indiceDeviazione = (lunghezza_m, retta_m) => (retta_m >= 20 ? lunghezza_m / retta_m : null);
 
 // Il limite intero più basso (da 1 a LIMITE_MAX) con cui i due nodi si collegano; null se nemmeno col massimo.
 export function limiteMinimo(g, da, a, max = LIMITE_MAX) {
