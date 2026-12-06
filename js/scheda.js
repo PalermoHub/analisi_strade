@@ -267,10 +267,11 @@ export function creaScheda(host, { fmt, onSonda, onMappa, onCursore, onMisura, t
       grafico?.evidenzia(da, a);
       if (cursoriEl && ctx.ambito) { const [a0, a1] = ctx.ambito(), w = (a1 - a0) || 1; cursoriEl.da.value = Math.round(((da - a0) / w) * 1000); cursoriEl.a.value = Math.round(((a - a0) / w) * 1000); }
       if (!rigaTratto) return;
-      // se il tratto è tutta la via, le cifre sono già nella card: niente doppioni
-      if (da <= 0.5 && a >= (ctx.p?.d?.[ctx.p.d.length - 1] || 0) - 0.5) { rigaTratto.replaceChildren(); return; }
+      const quote = st.q_inizio != null && st.q_fine != null ? riga('Quota inizio → fine', `${fmt(st.q_inizio, 1)} → ${fmt(st.q_fine, 1)} m (${st.q_fine - st.q_inizio >= 0 ? '+' : '−'}${fmt(Math.abs(st.q_fine - st.q_inizio), 1)} m)`, true) : null;
+      // se il tratto è tutta la via restano solo le quote di inizio e fine: il resto è già nella card
+      if (da <= 0.5 && a >= (ctx.p?.d?.[ctx.p.d.length - 1] || 0) - 0.5) { rigaTratto.replaceChildren(...(quote ? [quote] : [])); return; }
       const km = st.lunghezza_m >= 1000 ? `${fmt(st.lunghezza_m / 1000, 2)} km` : `${fmt(st.lunghezza_m)} m`;
-      rigaTratto.replaceChildren(riga('Lunghezza del tratto', km), riga('Salita · discesa', `+${fmt(st.salita_m)} · −${fmt(st.discesa_m)} m`, true),
+      rigaTratto.replaceChildren(...(quote ? [quote] : []), riga('Lunghezza del tratto', km), riga('Salita · discesa', `+${fmt(st.salita_m)} · −${fmt(st.discesa_m)} m`, true),
         riga('Pendenza media · massima', `${fmt(st.pend_media_pct, 1)}% · ${fmt(st.pend_max_pct, 1)}%`));
     },
     cursore(m) { grafico?.cursore(m); },

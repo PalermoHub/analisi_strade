@@ -18,7 +18,7 @@ import { creaTabPercorso } from './tab_percorso.js?v=3';
 import { creaMappaPercorso } from './mappa_percorso.js?v=2';
 import { creaTabRaggio } from './tab_raggio.js?v=33';
 import { creaMappaRaggio } from './mappa_raggio.js?v=11';
-import { creaScheda, righeFondo } from './scheda.js?v=14';
+import { creaScheda, righeFondo } from './scheda.js?v=15';
 import { creaPannello } from './pannello.js';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
 import { linkCondivisione, statoDaIndirizzo, vista as vistaDa, TAB } from './condividi.js?v=1';
@@ -78,6 +78,7 @@ function aggiorna() {
   const { p, P, fascia, lung, off } = S;
   const lo = Math.min(S.da, S.a), hi = Math.max(S.da, S.a);
   const st = statisticheTratto(p, lo, hi);
+  st.q_inizio = quotaA(p, lo); st.q_fine = quotaA(p, hi);
   scheda?.verso(fascia.invertita);
   scheda?.tratto(st, lo, hi);
   const { dentro, fuori } = fascia.aree(lo - off, hi - off);
@@ -89,9 +90,10 @@ function aggiorna() {
   imposta('tratto', { type: 'Feature', properties: {}, geometry: unaLinea(percorsoSotto(P, lo, hi).parti) });
   const km = st.lunghezza_m >= 1000 ? `${fmt(st.lunghezza_m / 1000, 1)} km` : `${fmt(st.lunghezza_m)} m`;
   // Su un tratto breve la fascia è stretta: la riga resta corta (lunghezza, salita, discesa) per non sovrapporsi alle tacche; pendenza media e esagerazione sono nella scheda.
+  const qq = st.q_inizio != null && st.q_fine != null ? `${fmt(st.q_inizio)} → ${fmt(st.q_fine)} m  ·  ` : '';
   const stat = st.lunghezza_m < 150
-    ? `${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m`
-    : `${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m  ·  pend. media ${fmt(st.pend_media_pct, 1)}%  ·  altezze ×${fmt(fascia.esagerazione, 1)}${fascia.esagerazione === 1 ? ' (scala reale)' : ''}`;
+    ? `${qq}${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m`
+    : `${qq}${km}  ·  ▲ ${fmt(st.salita_m)} m  ·  ▼ ${fmt(st.discesa_m)} m  ·  pend. media ${fmt(st.pend_media_pct, 1)}%  ·  altezze ×${fmt(fascia.esagerazione, 1)}${fascia.esagerazione === 1 ? ' (scala reale)' : ''}`;
   imposta('f-titolo', FC([fascia.titolo(`${S.nome}\n${stat}`, { nome: S.nome, stat })]));
   if (modo3d) aggiornaTenda(lo, hi);
 }
