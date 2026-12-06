@@ -4,7 +4,7 @@ import { creaPercorso, percorsoPuntoA, percorsoSotto, percorsoProietta, percorso
 import { creaFascia } from './fascia.js?v=6';
 import { iniziaTema, mappaBase, alterna, scuro, sulCambio, LUNA, SOLE } from './tema.js';
 import { creaTenda, etichetteTenda } from './tenda.js';
-import { creaFiltri, coloreVerso } from './filtri.js?v=9';
+import { creaFiltri, coloreVerso, vieConVerso } from './filtri.js?v=10';
 import { creaRicerca } from './ricerca.js?v=10';
 import { creaFonti } from './fonti.js?v=4';
 import { creaMisura } from './misura.js?v=5';
@@ -180,13 +180,21 @@ function attivaAree(on) {
   $('mostra-aree').checked = on;
   for (const id of LAYER_AREE) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 }
-let versoAcceso = false, coloreClasse = null;
+let versoAcceso = false, coloreClasse = null, versoCon = null;
+const opacitaStrade = () => (versoCon ? ['case', ['in', ['get', 'id'], versoCon], 1, 0.5] : 0.85);   // con il colore per verso le vie senza verso fanno da sfondo
 function attivaVerso(on) {
   if (!map?.getLayer('strade')) return;
   versoAcceso = on;
   coloreClasse ||= map.getPaintProperty('strade', 'line-color');
   const c = on ? coloreVerso(vie) : coloreClasse;
   for (const l of ['strade', 'sentieri']) map.setPaintProperty(l, 'line-color', c);
+  // con il colore per verso le vie colorate si ingrossano e le altre (doppio senso o verso non noto) restano di sfondo
+  const conVerso = ['literal', vieConVerso(vie)], largBase = ['interpolate', ['linear'], ['zoom'], 10, 0.6, 14, 1.8, 18, 5];
+  const larg = (a, b) => ['interpolate', ['linear'], ['zoom'], 10, ['case', ['in', ['get', 'id'], conVerso], a[0], b[0]], 14, ['case', ['in', ['get', 'id'], conVerso], a[1], b[1]], 18, ['case', ['in', ['get', 'id'], conVerso], a[2], b[2]]];
+  map.setPaintProperty('strade', 'line-width', on ? larg([1.5, 3.6, 8], [0.5, 1.2, 3]) : largBase);
+  versoCon = on ? conVerso : null;
+  if (typeof filtri !== 'undefined' && filtri) applicaFiltri();
+  else map.setPaintProperty('strade', 'line-opacity', opacitaStrade());
   $('mostra-verso').checked = on;
   $('leg-verso').hidden = !on || !$('leg-iso').hidden; $('leg-pend').hidden = on || !$('leg-iso').hidden;
 }
@@ -363,7 +371,7 @@ function applicaFiltri() {
   if (!map || !map.getLayer('strade')) return;
   const attive = filtri.vieAttive(['via']);
   const dentro = attive ? ['in', ['get', 'id'], ['literal', [...attive]]] : null;
-  map.setPaintProperty('strade', 'line-opacity', dentro ? ['case', dentro, 0.85, SMORZATA] : 0.85);
+  map.setPaintProperty('strade', 'line-opacity', dentro ? ['case', dentro, opacitaStrade(), SMORZATA] : opacitaStrade());
   map.setPaintProperty('sentieri', 'line-opacity', dentro ? ['case', dentro, 1, SMORZATA] : 1);
   const liv = ['upl', 'quart', 'circ'].find(l => filtri.stato[l]), id = liv ? filtri.stato[liv] : '';
   const { via, ...senzaVia } = filtri.stato, firma = JSON.stringify(senzaVia);

@@ -14,10 +14,10 @@ export function pendenzaInMarcia(v) {
 // Pendenza nel verso di marcia, colori divergenti: blu in discesa, verde in piano, arancio-rosso in salita (limiti in %).
 export const FASCE_VERSO = [
   { max: -8, colore: '#08519c', nome: 'discesa oltre 8%' }, { max: -4, colore: '#4292c6', nome: 'discesa 4–8%' }, { max: -2, colore: '#9ecae1', nome: 'discesa 2–4%' },
-  { max: 2, colore: '#8fb996', nome: 'piano (±2%)' }, { max: 4, colore: '#fdcc8a', nome: 'salita 2–4%' }, { max: 8, colore: '#fc8d59', nome: 'salita 4–8%' },
+  { max: 2, colore: '#4f9d69', nome: 'piano (±2%)' }, { max: 4, colore: '#fdcc8a', nome: 'salita 2–4%' }, { max: 8, colore: '#fc8d59', nome: 'salita 4–8%' },
   { max: 12, colore: '#d7301f', nome: 'salita 8–12%' }, { max: Infinity, colore: '#7f0000', nome: 'salita oltre 12%' },
 ];
-export const COLORE_SENZA_VERSO = '#d0d3da';
+export const COLORE_SENZA_VERSO = '#c3c8d2';
 export const NOME_SENZA_VERSO = 'doppio senso o verso non noto';
 // Fascia di «pendenza nel verso di marcia» della via (nome di FASCE_VERSO o NOME_SENZA_VERSO): è il filtro della legenda a colori.
 export function fasciaVerso(v) {
@@ -36,6 +36,8 @@ export function coloreVerso(vie) {
   m.push(COLORE_SENZA_VERSO);
   return m;
 }
+// Id delle vie che hanno un colore di fascia: servono a ingrossare quelle vie e a sbiadire le altre.
+export const vieConVerso = vie => vie.filter(v => pendenzaInMarcia(v) != null).map(v => v.id);
 // Tutte le etichette del filtro «senso di marcia» che valgono per la via (una via può averne più d'una).
 export function sensiVia(v) {
   const base = sensoVia(v);

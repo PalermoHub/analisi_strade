@@ -1,7 +1,7 @@
 // Tab «Incidenti» del pannello destro: incidenti per anno, per classe di pendenza e le vie più pericolose.
 // Gli incidenti non sono disegnati: in mappa si evidenziano solo le vie della classifica.
 import { annate, righeClassi, lettura, classificaVie, righeSenso, COLORI_CLASSE } from './incidenti.js?v=3';
-import { sensoVia } from './filtri.js?v=9';
+import { sensoVia } from './filtri.js?v=10';
 import { contenutoRiga, barraPiena } from './riga_classifica.js?v=1';
 
 import { conIcona } from './icone.js?v=1';

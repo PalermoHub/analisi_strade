@@ -1,5 +1,5 @@
 // Interfaccia di ricerca: suggerimenti, menu Circoscrizione/Quartiere/UPL e legenda-filtro, tutti sullo stesso stato (js/filtri.js).
-import { FASCE_VERSO, NOME_SENZA_VERSO, COLORE_SENZA_VERSO } from './filtri.js?v=9';
+import { FASCE_VERSO, NOME_SENZA_VERSO, COLORE_SENZA_VERSO } from './filtri.js?v=10';
 const $ = id => document.getElementById(id);
 const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const EtichettaTipo = { civico: 'civico', circ: 'circoscr.', quart: 'quartiere', upl: 'UPL', via: 'via', sentiero: 'sentiero' };
