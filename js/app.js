@@ -694,6 +694,24 @@ function creaBarraMappa(mappa, home, info) {
   const el = document.createElement('div');
   el.className = 'maplibregl-ctrl barra-mappa';
   el.setAttribute('role', 'toolbar'); el.setAttribute('aria-orientation', 'vertical'); el.setAttribute('aria-label', 'Strumenti della mappa');
+  // Riflesso di vetro: la posizione del cursore (sulla barra e dentro la voce) arriva al CSS come --bx/--by e --mx/--my.
+  el.addEventListener('pointermove', (ev) => {
+    const rb = el.getBoundingClientRect();
+    el.style.setProperty('--bx', (ev.clientX - rb.left) + 'px');
+    el.style.setProperty('--by', (ev.clientY - rb.top) + 'px');
+    const bt = ev.target.closest && ev.target.closest('button');
+    if (!bt || !el.contains(bt)) return;
+    const r = bt.getBoundingClientRect();
+    bt.style.setProperty('--mx', (ev.clientX - r.left) + 'px');
+    bt.style.setProperty('--my', (ev.clientY - r.top) + 'px');
+    // L'icona si sposta appena verso il cursore: scarto dal suo centro, normalizzato tra -1 e 1.
+    const ic = bt.querySelector('svg');
+    if (ic) {
+      const q = ic.getBoundingClientRect(), n = (v) => Math.max(-1, Math.min(1, v / 18));
+      bt.style.setProperty('--dx', n(ev.clientX - (q.left + q.width / 2)).toFixed(2));
+      bt.style.setProperty('--dy', n(ev.clientY - (q.top + q.height / 2)).toFixed(2));
+    }
+  });
   const b = {};
   // Una voce: icona + etichetta (visibile a barra estesa; a barra chiusa è il suggerimento al passaggio del mouse).
   const voce = (k, testo, f, { id, cl = '', interr = false, premuto } = {}) => {

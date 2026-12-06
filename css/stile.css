@@ -874,3 +874,36 @@ body{grid-template-rows:minmax(0,1fr)}
 :root[data-theme=dark] .logo-ods img{background:#fff;border-radius:6px;padding:2px}
 
 #tp-raggio [hidden]{display:none!important}
+
+/* Effetto al passaggio sulla barra mappa (v134): il riflesso segue il cursore (--bx/--by sulla barra, --mx/--my sulla voce, da js/app.js),
+   il bordo si accende solo vicino al cursore e l'icona rimbalza a molla. Il colore della luce cambia col tema: chiaro = azzurro
+   dell'accento (il bianco sul bianco non si vedrebbe), scuro = bianco appena accennato.
+   Niente pseudo-elementi né overflow: ::before è il suggerimento, ::after il pallino di stato. */
+.barra-mappa{--lume:31 111 139;--lume-anello:22 92 118;--lume-b:.13;--lume-v:.2}
+:root[data-theme=dark] .barra-mappa{--lume:255 255 255;--lume-b:.07;--lume-anello:255 255 255;--lume-v:.12}
+@media (hover:hover) and (pointer:fine){
+  .barra-mappa{--bx:50%;--by:50%;position:relative;transition:width .2s ease}
+  .barra-mappa:hover{background-image:radial-gradient(10rem circle at var(--bx) var(--by),rgb(var(--lume)/var(--lume-b)),rgb(var(--lume)/0) 75%)!important}
+  /* bordo: un anello di 1px che si accende solo vicino al cursore (maschera: resta visibile solo il contorno) */
+  .barra-mappa::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;opacity:0;transition:opacity .25s;
+    background:radial-gradient(6rem circle at var(--bx) var(--by),rgb(var(--lume-anello)/1),rgb(var(--lume-anello)/.7) 45%,rgb(var(--lume-anello)/0) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  .barra-mappa.esteso::before{background:radial-gradient(ellipse 13rem 6rem at var(--bx) var(--by),rgb(var(--lume-anello)/1),rgb(var(--lume-anello)/.7) 45%,rgb(var(--lume-anello)/0) 100%)}
+  .barra-mappa:hover::before{opacity:1}
+  .barra-mappa button{--mx:50%;--my:50%;transition:background-color .18s,transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .2s}
+  .barra-mappa button:hover{background-image:radial-gradient(3.5rem circle at var(--mx) var(--my),rgb(var(--lume)/var(--lume-v)),rgb(var(--lume)/0) 80%);
+    box-shadow:inset 0 0 0 1px rgb(var(--lume)/.22)}
+  .barra-mappa button:active{transform:scale(.97)}
+  .barra-mappa button svg{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+  .barra-mappa button:hover svg{transform:translate(calc(var(--dx,0)*1.5px),calc(var(--dy,0)*1.5px)) scale(1.07)}
+}
+@media (prefers-reduced-motion:reduce){.barra-mappa,.barra-mappa button,.barra-mappa button svg{transition:none}.barra-mappa button:hover svg,.barra-mappa button:active{transform:none}}
+
+/* Voci di «Livelli» (v140): al posto del pallino un interruttore. Acceso = aria-pressed=true (binario scuro, pallina a destra);
+   la voce attiva ha già lo sfondo arancio, quindi il binario spento è un grigio trasparente e quello acceso usa l'inchiostro. */
+.barra-mappa .bm-figlio{gap:.5rem}
+.barra-mappa .bm-figlio .pt{position:relative;flex:none;width:1.25rem;height:.75rem;margin-right:.125rem;border-radius:1rem;background:rgb(var(--ink-rgb)/.28);box-shadow:none;transition:background-color .2s}
+.barra-mappa .bm-figlio .pt::after{content:"";position:absolute;top:2px;left:2px;width:calc(.75rem - 4px);height:calc(.75rem - 4px);border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(var(--sh-rgb)/.3);transition:transform .25s cubic-bezier(.34,1.56,.64,1),background-color .2s}
+.barra-mappa .bm-figlio[aria-pressed=true] .pt{background:var(--ink);box-shadow:none}
+.barra-mappa .bm-figlio[aria-pressed=true] .pt::after{transform:translateX(.5rem);background:var(--on-ink)}
+@media (prefers-reduced-motion:reduce){.barra-mappa .bm-figlio .pt,.barra-mappa .bm-figlio .pt::after{transition:none}}
