@@ -907,3 +907,25 @@ body{grid-template-rows:minmax(0,1fr)}
 .barra-mappa .bm-figlio[aria-pressed=true] .pt{background:var(--ink);box-shadow:none}
 .barra-mappa .bm-figlio[aria-pressed=true] .pt::after{transform:translateX(.5rem);background:var(--on-ink)}
 @media (prefers-reduced-motion:reduce){.barra-mappa .bm-figlio .pt,.barra-mappa .bm-figlio .pt::after{transition:none}}
+
+/* Liquid glass della barra mappa (v145): vetro a strati.
+   1) retro: sfocatura moderata + colori più vivi, così la mappa si legge attraverso il vetro;
+   2) bordo luminoso interno (luce che entra dallo spigolo alto e sinistro, più debole in basso);
+   3) ::after dietro le icone: riflesso speculare in alto a sinistra e bagliore morbido in basso;
+   4) ombra a due livelli per staccare la barra dalla mappa.
+   --lv regola la forza della luce: 1 sul chiaro, meno sullo scuro dove il bianco abbaglierebbe. */
+.barra-mappa{--lv:1}
+:root[data-theme=dark] .barra-mappa{--lv:.38}
+.barra-mappa{
+  -webkit-backdrop-filter:blur(14px) saturate(1.9) brightness(1.05);backdrop-filter:blur(14px) saturate(1.9) brightness(1.05);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255/calc(.95*var(--lv))),
+    inset 1.5px 0 0 rgb(255 255 255/calc(.55*var(--lv))),
+    inset 0 -1px 0 rgb(255 255 255/calc(.4*var(--lv))),
+    inset 0 18px 26px -14px rgb(255 255 255/calc(.55*var(--lv))),
+    inset 0 -16px 22px -14px rgb(255 255 255/calc(.35*var(--lv))),
+    0 10px 30px rgb(var(--sh-rgb)/.16),0 2px 6px rgb(var(--sh-rgb)/.1)!important}
+.barra-mappa::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:
+    linear-gradient(158deg,rgb(255 255 255/calc(.6*var(--lv))) 0,rgb(255 255 255/0) 26%),
+    radial-gradient(120% 22% at 50% 100%,rgb(255 255 255/calc(.4*var(--lv))),rgb(255 255 255/0) 100%)}
