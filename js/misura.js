@@ -63,6 +63,29 @@ export function creaMisura(base = '', { onApri, onTab } = {}) {
   for (const f of frecce) f.addEventListener('click', () => lista.scrollBy({ left: Number(f.dataset.dir) * lista.clientWidth * 0.7 }));
   lista?.addEventListener('scroll', aggFrecce, { passive: true });
   new ResizeObserver(aggFrecce).observe(lista);
+  // Scorrimento orizzontale: rotella (verticale → orizzontale) e trascinamento col mouse; il tocco è già nativo.
+  lista?.addEventListener('wheel', e => {
+    if (lista.scrollWidth <= lista.clientWidth) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    e.preventDefault(); lista.scrollBy({ left: d, behavior: 'instant' });
+  }, { passive: false });
+  let trasc = null, mosso = false;
+  lista?.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    trasc = { x: e.clientX, s: lista.scrollLeft }; mosso = false;
+  });
+  addEventListener('pointermove', e => {
+    if (!trasc) return;
+    const dx = e.clientX - trasc.x;
+    if (!mosso && Math.abs(dx) < 5) return;
+    mosso = true; lista.style.scrollBehavior = 'auto'; lista.style.scrollSnapType = 'none'; lista.style.cursor = 'grabbing';
+    lista.scrollLeft = trasc.s - dx;
+  });
+  addEventListener('pointerup', () => {
+    if (!trasc) return;
+    trasc = null; lista.style.scrollBehavior = lista.style.scrollSnapType = lista.style.cursor = '';
+  });
+  lista?.addEventListener('click', e => { if (mosso) { e.stopPropagation(); e.preventDefault(); mosso = false; } }, true);
   aggFrecce(); addEventListener('load', () => { aggFrecce(); const a = tabs.find(t => t.getAttribute('aria-selected') === 'true'); if (a) centra(a); });
   for (const b of document.querySelectorAll('.testata [data-apri-misura]')) b.addEventListener('click', apri);
   return { apri, tab };

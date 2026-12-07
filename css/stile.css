@@ -169,7 +169,6 @@ body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto mi
 .dx-testa{display:flex;justify-content:space-between;align-items:center;gap:.5rem;background:var(--sup);border-bottom:1px solid var(--line);padding:.5rem .5rem .5rem .5rem}
 .dx-testa [role=tab]{flex:none;white-space:nowrap;font:inherit;font-size:var(--t-m);font-weight:600;padding:.5rem .75rem;border:1px solid transparent;border-radius:var(--r-s);background:none;color:var(--mute);cursor:pointer}
 .dx-testa [role=tab]:hover{color:var(--ink);background:#0000000a}
-.dx-chiudi{font:inherit;font-size:1.4rem;line-height:1;border:0;background:none;color:var(--mute);cursor:pointer}
 .dx-corpo{flex:1;overflow:auto;padding:.75rem .75rem 1.25rem;display:flex;flex-direction:column;gap:.75rem;font-family:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif}
 .dx-vuoto{margin:1rem .25rem;color:var(--mute)}
 .card{background:var(--sup);border:1px solid var(--line);border-radius:var(--r-m);padding:.75rem 1rem .75rem;box-shadow:0 1px 3px rgb(var(--sh-rgb)/0.08)}
@@ -334,7 +333,7 @@ input:focus-visible{outline:none;box-shadow:var(--anello)}
   #risultati li,.combo li{padding-block:.75rem;min-height:var(--tocco);align-items:center}
   .legenda button{min-height:var(--tocco);padding-block:.25rem}
   .legenda .interr{min-height:var(--tocco)}
-  #b-cerca-x,.info-testa button,#info-cima,.dx-chiudi{width:var(--tocco);height:var(--tocco)}
+  #b-cerca-x,.info-testa button,#info-cima{width:var(--tocco);height:var(--tocco)}
   #b-filtri{width:var(--tocco);height:var(--tocco)}
   .chip button{width:var(--tocco);height:var(--tocco);margin:-.75rem -.5rem -.75rem 0;background:none}
   .chip button::before{width:.7rem;height:.7rem;top:calc(50% - .35rem);left:calc(50% - .35rem)}
@@ -1014,3 +1013,23 @@ body{grid-template-rows:minmax(0,1fr)}
   :is(.pillola,.pf,.card):hover::before{opacity:1}
 }
 @media (prefers-reduced-motion:reduce){:is(.pillola,.pf,.card)::before{transition:none}}
+
+/* Pannello filtri (v156): stessi effetti della legenda — vetro a strati, riflesso, alone e filo di luce che seguono il cursore
+   (js/vetro.js passa --bx/--by al pannello e --mx/--my al campo o al pulsante sotto il mouse). Le caselle restano opache: il testo si legge. */
+.pf{--lume:240 160 48;--lume-b:.16;--lume-v:.26;--lv:1;isolation:isolate;
+  background:rgb(var(--sup-rgb)/.78);
+  -webkit-backdrop-filter:blur(14px) saturate(1.8) brightness(1.05);backdrop-filter:blur(14px) saturate(1.8) brightness(1.05);
+  box-shadow:inset 0 1.5px 0 rgb(255 255 255/calc(.9*var(--lv))),inset 1.5px 0 0 rgb(255 255 255/calc(.5*var(--lv))),inset 0 -1px 0 rgb(255 255 255/calc(.35*var(--lv))),
+    inset 0 14px 22px -12px rgb(255 255 255/calc(.5*var(--lv))),0 10px 30px rgb(var(--sh-rgb)/.16),0 2px 6px rgb(var(--sh-rgb)/.1)}
+:root[data-theme=dark] .pf{--lume:255 255 255;--lume-b:.07;--lume-v:.12;--lv:.38;background:rgb(var(--sup-rgb)/.72)}
+.pf::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(160deg,rgb(255 255 255/calc(.5*var(--lv))) 0,rgb(255 255 255/0) 34%)}
+@supports not (backdrop-filter:blur(1px)){.pf{background:rgb(var(--sup-rgb)/.95)}}
+.pf .combo input{background:rgb(var(--sup-rgb)/.85)}
+@media (hover:hover) and (pointer:fine){
+  .pf{transition:background-color .2s}
+  .pf:hover{background-image:radial-gradient(8rem circle at var(--bx) var(--by),rgb(var(--lume)/var(--lume-b)),rgb(var(--lume)/0) 75%)}
+  .pf :is(input,#azzera){--mx:50%;--my:50%;transition:background-color .18s,box-shadow .2s}
+  .pf :is(input,#azzera):hover{background-image:radial-gradient(3.5rem circle at var(--mx) var(--my),rgb(var(--lume)/var(--lume-v)),rgb(var(--lume)/0) 80%);box-shadow:inset 0 0 0 1px rgb(var(--lume)/.22)}
+}
+@media (prefers-reduced-motion:reduce){.pf,.pf :is(input,#azzera){transition:none}}

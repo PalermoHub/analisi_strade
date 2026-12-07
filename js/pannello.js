@@ -23,7 +23,7 @@ export function creaPannello({ area, mappaWrap, linguetta, grip, chiudi, onCambi
   }
   const imposta = a => { aperto = a; applica(); };
   linguetta.addEventListener('click', () => imposta(!aperto));
-  chiudi.addEventListener('click', () => { imposta(false); linguetta.focus(); });
+  if (chiudi) chiudi.addEventListener('click', () => { imposta(false); linguetta.focus(); });
   addEventListener('keydown', e => {
     if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) { imposta(!aperto); }
   });

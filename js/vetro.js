@@ -54,3 +54,5 @@ if (esag) {
 }
 // Legenda in mappa: la luce segue il cursore sul riquadro e sulla voce (filtro, interruttore, titolo) sotto il mouse.
 luce(document.querySelector('.legenda'), 'button, summary, label.interr');
+// Pannello filtri: stessa luce della legenda, sul riquadro e sul campo sotto il mouse.
+luce(document.getElementById('pannello-filtri'), 'input, #azzera');

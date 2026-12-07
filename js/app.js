@@ -7,7 +7,7 @@ import { creaTenda, etichetteTenda } from './tenda.js';
 import { creaFiltri, coloreVerso, vieConVerso } from './filtri.js?v=10';
 import { creaRicerca } from './ricerca.js?v=10';
 import { creaFonti } from './fonti.js?v=4';
-import { creaMisura } from './misura.js?v=5';
+import { creaMisura } from './misura.js?v=6';
 import { schedaVia } from './accessibilita.js?v=5';
 import { creaTabAccessibilita } from './tab_accessibilita.js?v=8';
 import { creaTabIncidenti } from './tab_incidenti.js?v=4';
@@ -20,7 +20,7 @@ import { creaTabRaggio } from './tab_raggio.js?v=35';
 import { creaMappaRaggio } from './mappa_raggio.js?v=12';
 import { creaScheda, righeFondo } from './scheda.js?v=20';
 import { creaSensi } from './sensi_marcia.js?v=3';
-import { creaPannello } from './pannello.js';
+import { creaPannello } from './pannello.js?v=2';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
 import { linkCondivisione, statoDaIndirizzo, vista as vistaDa, TAB } from './condividi.js?v=4';
 
