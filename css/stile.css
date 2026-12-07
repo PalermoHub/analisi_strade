@@ -959,3 +959,56 @@ body{grid-template-rows:minmax(0,1fr)}
   .dx-testa [role=tab]:hover svg{transform:translate(calc(var(--dx,0)*1.5px),calc(var(--dy,0)*1.5px)) scale(1.07)}
 }
 @media (prefers-reduced-motion:reduce){.dx-testa [role=tab] svg{transition:none}.dx-testa [role=tab]:hover svg{transform:none}}
+
+/* Legenda in mappa (v150): stessi effetti della barra mappa — vetro a strati, riflesso, alone e filo di luce che seguono il cursore
+   (js/vetro.js passa --bx/--by sul riquadro e --mx/--my sulla voce sotto il mouse). Chiaro = arancio, scuro = bianco appena accennato.
+   Il testo resta leggibile: velo più pieno della barra (la legenda ha più testo) e sfocatura moderata. */
+.legenda{--lume:240 160 48;--lume-anello:226 134 14;--lume-b:.16;--lume-v:.26;--lv:1;--bx:50%;--by:50%;
+  background:rgb(var(--sup-rgb)/.78);border-color:rgb(var(--sup-rgb)/.7);
+  -webkit-backdrop-filter:blur(14px) saturate(1.8) brightness(1.05);backdrop-filter:blur(14px) saturate(1.8) brightness(1.05);
+  box-shadow:inset 0 1.5px 0 rgb(255 255 255/calc(.9*var(--lv))),inset 1.5px 0 0 rgb(255 255 255/calc(.5*var(--lv))),inset 0 -1px 0 rgb(255 255 255/calc(.35*var(--lv))),
+    inset 0 14px 22px -12px rgb(255 255 255/calc(.5*var(--lv))),0 10px 30px rgb(var(--sh-rgb)/.16),0 2px 6px rgb(var(--sh-rgb)/.1)}
+:root[data-theme=dark] .legenda{--lume:255 255 255;--lume-anello:255 255 255;--lume-b:.07;--lume-v:.12;--lv:.38;background:rgb(var(--sup-rgb)/.72)}
+.legenda::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(160deg,rgb(255 255 255/calc(.5*var(--lv))) 0,rgb(255 255 255/0) 34%)}
+@supports not (backdrop-filter:blur(1px)){.legenda{background:rgb(var(--sup-rgb)/.95)}}
+@media (hover:hover) and (pointer:fine){
+  .legenda{transition:background-color .2s}
+  .legenda:hover{background-image:radial-gradient(8rem circle at var(--bx) var(--by),rgb(var(--lume)/var(--lume-b)),rgb(var(--lume)/0) 75%)}
+  /* bordo: anello di 1px acceso solo vicino al cursore */
+  .legenda::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;opacity:0;transition:opacity .25s;
+    background:radial-gradient(5rem circle at var(--bx) var(--by),rgb(var(--lume-anello)/1),rgb(var(--lume-anello)/.7) 45%,rgb(var(--lume-anello)/0) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  .legenda:hover::before{opacity:1}
+  .legenda :is(button,summary,label.interr){--mx:50%;--my:50%;transition:background-color .18s,box-shadow .2s}
+  .legenda :is(button:not(:disabled),summary,label.interr):hover{background-image:radial-gradient(3.5rem circle at var(--mx) var(--my),rgb(var(--lume)/var(--lume-v)),rgb(var(--lume)/0) 80%)}
+  .legenda button:not(:disabled):not([aria-pressed=true]):hover{box-shadow:inset 0 0 0 1px rgb(var(--lume)/.22)}
+}
+@media (prefers-reduced-motion:reduce){.legenda,.legenda::before,.legenda :is(button,summary,label.interr){transition:none}}
+
+/* Cursore «Esagerazione» in legenda (v152): stesso disegno dei cursori di «Dove arrivo» (.rag-cur): binario sottile con riempimento,
+   cursore tondo bianco con bordo, alone al passaggio, anello al focus. --p (0–100%) lo aggiorna js/vetro.js. */
+#esag-r{--th:18px;--p:44%;-webkit-appearance:none;appearance:none;display:block;flex:1;min-width:5rem;width:auto;height:1.5rem;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+@media (pointer:coarse){#esag-r{--th:28px;height:2.75rem}}
+#esag-r::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#3a87a1,var(--acc)) 0/var(--p) 100% no-repeat,#949caa}
+#esag-r::-moz-range-track{height:6px;border-radius:3px;background:#949caa}
+#esag-r::-moz-range-progress{height:6px;border-radius:3px;background:linear-gradient(90deg,#3a87a1,var(--acc))}
+#esag-r::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:var(--th);height:var(--th);margin-top:calc((6px - var(--th)) / 2);border-radius:50%;background:var(--acc);border:2px solid #fff;box-shadow:0 1px 3px #0004;transition:transform .12s,box-shadow .12s}
+#esag-r::-moz-range-thumb{box-sizing:border-box;width:var(--th);height:var(--th);border-radius:50%;background:var(--acc);border:2px solid #fff;box-shadow:0 1px 3px #0004;transition:transform .12s,box-shadow .12s}
+#esag-r:hover::-webkit-slider-thumb,#esag-r:active::-webkit-slider-thumb{transform:scale(1.2);box-shadow:0 0 0 6px var(--sel),0 1px 3px #0004}
+#esag-r:hover::-moz-range-thumb,#esag-r:active::-moz-range-thumb{transform:scale(1.2);box-shadow:0 0 0 6px var(--sel),0 1px 3px #0004}
+#esag-r:focus-visible{outline:none}
+#esag-r:focus-visible::-webkit-slider-thumb,#esag-r:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--sup),0 0 0 6px var(--ink)}
+@media (prefers-reduced-motion:reduce){#esag-r::-webkit-slider-thumb,#esag-r::-moz-range-thumb{transition:none}}
+
+/* Filo di luce sul bordo degli altri contenitori (v151): barra di ricerca, filtri e schede. Solo il contorno si accende vicino al cursore
+   (js/vetro.js passa --bx/--by al contenitore sotto il mouse); nessun cambio di sfondo, quindi il testo non cambia. */
+.pillola,.pf,.card{--lume-anello:226 134 14;--bx:50%;--by:50%;position:relative}
+:root[data-theme=dark] :is(.pillola,.pf,.card){--lume-anello:255 255 255}
+@media (hover:hover) and (pointer:fine){
+  :is(.pillola,.pf,.card)::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;opacity:0;transition:opacity .25s;
+    background:radial-gradient(6rem circle at var(--bx) var(--by),rgb(var(--lume-anello)/1),rgb(var(--lume-anello)/.7) 45%,rgb(var(--lume-anello)/0) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  :is(.pillola,.pf,.card):hover::before{opacity:1}
+}
+@media (prefers-reduced-motion:reduce){:is(.pillola,.pf,.card)::before{transition:none}}

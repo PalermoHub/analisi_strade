@@ -22,3 +22,25 @@ function luce(host, selettore) {
 }
 
 luce(document.querySelector('.dx-tabs'), 'button');
+// Filo di luce sul bordo di ricerca, filtri e schede (create anche dopo il caricamento: ascolto sul documento).
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  document.addEventListener('pointermove', (ev) => {
+    const el = ev.target.closest && ev.target.closest('.pillola, .pf, .card');
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--bx', (ev.clientX - r.left) + 'px');
+    el.style.setProperty('--by', (ev.clientY - r.top) + 'px');
+  }, { passive: true });
+}
+// Cursore «Esagerazione»: il riempimento del binario segue il valore (--p), anche se il valore cambia da codice.
+const esag = document.getElementById('esag-r');
+if (esag) {
+  const p = () => esag.style.setProperty('--p', ((esag.value - esag.min) / (esag.max - esag.min) * 100) + '%');
+  esag.addEventListener('input', p);
+  esag.addEventListener('change', p);
+  p();
+  const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  Object.defineProperty(esag, 'value', { get() { return d.get.call(this); }, set(v) { d.set.call(this, v); p(); } });
+}
+// Legenda in mappa: la luce segue il cursore sul riquadro e sulla voce (filtro, interruttore, titolo) sotto il mouse.
+luce(document.querySelector('.legenda'), 'button, summary, label.interr');
