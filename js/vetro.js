@@ -35,7 +35,17 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
 // Cursore «Esagerazione»: il riempimento del binario segue il valore (--p), anche se il valore cambia da codice.
 const esag = document.getElementById('esag-r');
 if (esag) {
-  const p = () => esag.style.setProperty('--p', ((esag.value - esag.min) / (esag.max - esag.min) * 100) + '%');
+  const mn = +esag.min, mx = +esag.max, ta = document.getElementById('esag-t');
+  if (ta) for (const v of [1, 3, 5, 7, 10]) {
+    const q = (v - mn) / (mx - mn), i = document.createElement('span');
+    i.style.left = `calc(${q * 100}% + ${(0.5 - q).toFixed(3)} * var(--th))`; i.textContent = v; i.dataset.v = v;
+    if (q < 0.04) i.className = 'ini'; else if (q > 0.96) i.className = 'fin';
+    ta.append(i);
+  }
+  const p = () => {
+    esag.style.setProperty('--p', ((esag.value - mn) / (mx - mn) * 100) + '%');
+    if (ta) for (const i of ta.children) i.classList.toggle('on', +i.dataset.v === +esag.value);
+  };
   esag.addEventListener('input', p);
   esag.addEventListener('change', p);
   p();

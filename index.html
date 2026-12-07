@@ -34,7 +34,7 @@
 
 <script>try{var t=localStorage.getItem('analisi-strade-tema');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark'){document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#12161d'}}catch(e){}</script>
 <link rel="stylesheet" href="css/maplibre-gl.css">
-<link rel="stylesheet" href="css/stile.css?v=152">
+<link rel="stylesheet" href="css/stile.css?v=155">
 
 <!-- Google Analytics: caricato dopo il primo rendering, per non rallentare l'avvio -->
 <script>
@@ -117,7 +117,7 @@
       <label id="aree-l" class="interr" title="Aree pedonali e piazze (poligoni OpenStreetMap)"><span>Aree pedonali</span><input id="mostra-aree" type="checkbox" role="switch"><i class="sw" aria-hidden="true"></i></label>
       <label id="sensi-l" class="interr" title="Tratti a senso unico con le frecce, dallo zoom 14,5 (OpenStreetMap)"><span>Sensi di marcia</span><input id="mostra-sensi" type="checkbox" role="switch"><i class="sw" aria-hidden="true"></i></label>
       <label id="verso-l" class="interr" title="Colora i sensi unici per salita o discesa nel verso di marcia (blu in discesa, rosso in salita)"><span>Salita nel verso</span><input id="mostra-verso" type="checkbox" role="switch"><i class="sw" aria-hidden="true"></i></label>
-      <label id="esag" class="leg-esag" title="Esagera le altezze rispetto alle distanze (1 = scala reale)"><span>Esagerazione</span> <input id="esag-r" type="range" min="1" max="10" step="0.5" value="5"> <output id="esag-v">×5</output></label>
+      <label id="esag" class="leg-esag" title="Esagera le altezze rispetto alle distanze (1 = scala reale)"><span>Esagerazione</span> <span class="esag-cur"><input id="esag-r" type="range" min="1" max="10" step="0.5" value="5"><span class="rag-tacche" id="esag-t" aria-hidden="true"></span></span> <output id="esag-v">×5</output></label>
     </div>
       </details>
   </aside>
@@ -403,7 +403,7 @@
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="module" src="js/app.js?v=160"></script>
 <script type="module" src="js/schede_app.js?v=6"></script>
-<script type="module" src="js/vetro.js?v=2"></script>
+<script type="module" src="js/vetro.js?v=3"></script>
 <script type="module" src="js/tooltip.js?v=2"></script>
 </body>
 </html>

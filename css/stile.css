@@ -281,6 +281,8 @@ body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto mi
 .interr input:checked+.sw::after{transform:translateX(.75rem)}
 .interr input:focus-visible+.sw{outline:2px solid var(--ink,#222);outline-offset:2px}
 .leg-esag input{flex:1;min-width:4rem}
+.esag-cur{flex:1;min-width:5rem;display:block}.esag-cur #esag-r{width:100%}.esag-cur .rag-tacche{display:block;--th:18px;margin:0;font-size:.625rem}
+@media (pointer:coarse){.esag-cur .rag-tacche{--th:28px}}
 
 /* galleria: immagine a schermo intero sopra la guida */
 #galleria{position:fixed;inset:0;width:100vw;max-width:none;height:100vh;max-height:none;margin:0;padding:0;border:0;background:#0d1117ee;color:#fff;overflow:hidden}
