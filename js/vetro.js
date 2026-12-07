@@ -56,3 +56,4 @@ if (esag) {
 luce(document.querySelector('.legenda'), 'button, summary, label.interr');
 // Pannello filtri: stessa luce della legenda, sul riquadro e sul campo sotto il mouse.
 luce(document.getElementById('pannello-filtri'), 'input, #azzera');
+luce(document.querySelector('.linguetta'), 'button');
