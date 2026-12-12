@@ -5,6 +5,7 @@ import { bussola, spicchi, ICONE, DISEGNI } from './isoviste/bussola.js?v=8';
 import { giudizio, frasi } from './isoviste/voci.js?v=7';
 import { quotaA, salitaDiscesa } from './profilo.js';
 import { territorioDi } from './territorio.js';
+import { icona as iconaApp } from './icone.js?v=1';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
 const fmt = (n, dec = 0) => n.toLocaleString('it-IT', { maximumFractionDigits: dec, minimumFractionDigits: dec });
@@ -36,8 +37,8 @@ export function creaTabVista(corpo, { onPunto, territori }) {
   voto.append(arco, lato);
 
   const numeri = el('dl', 'vista-numeri');
-  const numero = etichetta => { const d = el('div'), v = el('dd', '', '—'); d.append(el('dt', '', etichetta), v); numeri.append(d); return v; };
-  const area = numero('Area visibile'), apertura = numero('Apertura entro 100 m'), direzione = numero('Direzione più aperta');
+  const numero = (etichetta, ico) => { const d = el('div'), t = el('dt', '', etichetta), v = el('dd', '', '—'); t.prepend(iconaApp(ico)); d.append(t, v); numeri.append(d); return v; };
+  const area = numero('Area visibile', 'upl'), apertura = numero('Apertura entro 100 m', 'quota'), direzione = numero('Direzione più aperta', 'piano');
 
   // bussola e valori
   const coppia = el('div', 'vista-coppia'), figura = el('figure', 'vista-bussola'), valori = el('div', 'vista-valori');

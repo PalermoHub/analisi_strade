@@ -1134,10 +1134,11 @@ body{grid-template-rows:minmax(0,1fr)}
 .vista-arco text{text-anchor:middle;fill:var(--ink)}
 .vista-arco-n{font-size:28px;font-weight:700}
 .vista-arco-s{font-size:11px;fill:var(--mute)!important}
-.vista-numeri{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.5rem 0}
-.vista-numeri>div{border:1px solid var(--line);border-radius:var(--r-s);background:var(--sup);padding:.375rem .5rem}
-.vista-numeri dt{font-size:var(--t-xs);color:var(--mute);line-height:1.25}
-.vista-numeri dd{margin:.25rem 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+/* numeri del punto: stessa vaschetta del segmentato (.acc-segm), ma senza il segno di «attivo»: non sono pulsanti */
+.vista-numeri{display:grid;grid-template-columns:repeat(3,1fr);gap:.1875rem;padding:.1875rem;background:var(--c-g7);border-radius:var(--r-m);margin:.5rem 0}
+.vista-numeri>div{display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:0;padding:.5rem .25rem;text-align:center;line-height:1.2;background:var(--sup);border-radius:calc(var(--r-m) - 3px);box-shadow:0 1px 3px rgb(var(--sh-rgb)/0.19)}
+.vista-numeri dt{display:flex;flex-direction:column;align-items:center;gap:.25rem;font-size:var(--t-xs);color:var(--mute)}
+.vista-numeri dd{margin:auto 0 0;font-size:var(--t-s);font-weight:600;font-variant-numeric:tabular-nums}
 .vista-coppia{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:flex-start;margin:.75rem 0}
 .vista-bussola{flex:1 1 100%;min-width:0;max-width:22rem;margin:0 auto}
 .vista-bussola svg{display:block;width:100%;height:auto}

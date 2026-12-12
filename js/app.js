@@ -21,7 +21,7 @@ import { creaMappaRaggio } from './mappa_raggio.js?v=12';
 import { creaScheda, righeFondo } from './scheda.js?v=20';
 import { creaSensi } from './sensi_marcia.js?v=3';
 import { creaIsoviste } from './isoviste/mappa.js?v=12';
-import { creaTabVista } from './tab_vista.js?v=12';
+import { creaTabVista } from './tab_vista.js?v=13';
 import { creaSceltaRilievo } from './rilievo.js?v=1';
 import { creaPannello } from './pannello.js?v=2';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
