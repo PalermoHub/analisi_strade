@@ -1,7 +1,7 @@
 // Web Worker delle isoviste (type: module). Riceve {id, parti, pezzi}, risponde {id, punti, scartati, fuori} o {id, errore}.
-import { CONFIG } from './config.js?v=3';
+import { CONFIG } from './config.js?v=4';
 import { creaLettore, strada } from './tile.js?v=2';
-import { calcolaVia } from './calcolo.js?v=5';
+import { calcolaVia } from './calcolo.js?v=6';
 
 const leggi = creaLettore(CONFIG.edificato, { zoom: CONFIG.zoom, strato: CONFIG.stratoEdifici });
 const leggiStrade = creaLettore(CONFIG.walkably, { zoom: CONFIG.zoomStrade, strato: CONFIG.stratoStrade, trasforma: strada });
@@ -11,13 +11,15 @@ const unaVolta = url => { let p = null; return () => (p ||= fetch(new URL(url, i
   .then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); })
   .catch(e => { p = null; throw e; })); };
 const leggiConfini = unaVolta('../../data/territori.geojson'), leggiOsm = unaVolta(CONFIG.osm), leggiLuoghi = unaVolta(CONFIG.luoghi);
+const leggiSegnalati = unaVolta(CONFIG.segnalati), leggiCivici = unaVolta(CONFIG.civici);
 
 self.onmessage = async ({ data: { id, parti, pezzi } }) => {
   try {
     // il comune è l'unione delle circoscrizioni: fuori non ci sono edifici nei tile
-    const [t, osm, luoghi] = await Promise.all([leggiConfini(), leggiOsm().catch(() => null), leggiLuoghi().catch(() => null)]);
+    const [t, osm, luoghi, segnalati, civici] = await Promise.all([leggiConfini(),
+      ...[leggiOsm, leggiLuoghi, leggiSegnalati, leggiCivici].map(f => f().catch(() => null))]);
     const comune = t.features.filter(f => f.properties.livello === 'circ').map(f => f.geometry);
-    const r = await calcolaVia({ parti, pezzi }, leggi, CONFIG, quota => self.postMessage({ id, quota }), comune, { osm, luoghi, leggiStrade });
+    const r = await calcolaVia({ parti, pezzi }, leggi, CONFIG, quota => self.postMessage({ id, quota }), comune, { osm, luoghi, leggiStrade, segnalati, civici });
     self.postMessage({ id, ...r });
   } catch (e) {
     self.postMessage({ id, errore: String(e?.message || e) });

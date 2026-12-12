@@ -250,9 +250,20 @@ body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto mi
 .iso-nota{grid-column:1/-1;margin:.5rem 0 0;font-size:var(--t-xs);color:var(--mute)}
 @media (max-width:520px){.iso-leg{grid-template-columns:1fr}}
 /* tooltip dei servizi sulla mappa «A piedi» */
-.iso-tip .maplibregl-popup-content{font:.8rem/1.4 system-ui,sans-serif;padding:.5rem .75rem;color:var(--ink);border-radius:var(--r-s)}
+.iso-tip .maplibregl-popup-content{font:.8rem/1.4 system-ui,sans-serif;padding:.5rem .75rem;color:var(--ink);background:var(--sup);border-radius:var(--r-s)}
+.iso-tip{z-index:6}
+.iso-tip .maplibregl-popup-tip{border-top-color:var(--sup);border-bottom-color:var(--sup)}
+.iso-tip.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-color:transparent var(--sup) transparent transparent}
+.iso-tip.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-color:transparent transparent transparent var(--sup)}
 .iso-tip strong{display:block;margin-bottom:.125rem}
 .iso-tip div{color:var(--c-t2)}
+.isv-scheda .maplibregl-popup-content{max-height:min(22rem,50vh);overflow:auto;padding-right:1.75rem;overflow-wrap:anywhere}
+.isv-scheda .maplibregl-popup-close-button{color:var(--ink);font-size:1.25rem;width:1.75rem;height:1.75rem}
+.isv-scheda img{display:block;width:100%;max-height:9rem;object-fit:cover;margin:.375rem 0;border-radius:var(--r-s)}
+.isv-scheda p{margin:.375rem 0}
+.isv-scheda a{color:var(--acc)}
+.isv-scheda ul{margin:.375rem 0 0;padding-left:1rem}
+.isv-scheda li{margin-top:.25rem}
 
 /* Tab «Incidenti» */
 .inc-sez{margin:0 0 1rem}

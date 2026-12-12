@@ -38,7 +38,7 @@ export function creaIndice(poligoni) {
 }
 
 // Pari-dispari su tutti gli anelli: cortili e buchi risultano fuori.
-function inAnelli([x, y], anelli) {
+export function inAnelli([x, y], anelli) {
   let dentro = false;
   for (const a of anelli) {
     for (let i = 0, j = a.length - 1; i < a.length; j = i++) {

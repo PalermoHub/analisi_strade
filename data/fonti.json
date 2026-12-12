@@ -136,14 +136,14 @@
     {
      "nome": "Sedi degli uffici comunali",
      "ente": "Comune di Palermo, struttura organizzativa, via progetto DigitalTwin (sedi.geojson, 81 sedi)",
-     "uso": "Destinazioni a piedi: una per indirizzo, con il numero di uffici.",
+     "uso": "Destinazioni a piedi: una per indirizzo, con il numero di uffici. Nelle isoviste: sedi in vista, con uffici e recapiti (fuori dal voto).",
      "licenza": "da verificare",
      "url": "https://www.comune.palermo.it/"
     },
     {
      "nome": "Monumenti e luoghi di interesse (4.039)",
      "ente": "Portale del Turismo del Comune di Palermo e «Mappa monumentale di Palermo e dell'Agro Palermitano» di M. Petrucci (KML amatoriale), via progetto DigitalTwin",
-     "uso": "Destinazioni a piedi. Il KML è amatoriale: posizioni e categorie non sono verificate.",
+     "uso": "Destinazioni a piedi e, nelle isoviste, luoghi in vista con descrizione e foto (fuori dal voto). Il KML è amatoriale: posizioni e categorie non sono verificate.",
      "licenza": "da verificare (testi e foto del Comune e dell'autore)",
      "url": "https://turismo.comune.palermo.it/"
     }

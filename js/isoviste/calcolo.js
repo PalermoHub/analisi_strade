@@ -1,11 +1,13 @@
 // Isoviste di una via: campiona, legge gli edifici attorno, calcola punto per punto. Il lettore dei tile arriva da fuori.
-import { proiezione, creaIndice, dentroEdificio, isovista, campiona, inPoligoni } from './geometria.js?v=1';
-import { SOGLIE, HW_PEDONE, HW_AUTO } from './config.js?v=3';
-import { vociPunto } from './voci.js?v=2';
-import { uscite } from './bussola.js?v=4';
-import { trattoVicino, alberiLungo, toccaVerde, luoghiVisibili, categorie } from './attorno.js?v=2';
+import { proiezione, creaIndice, dentroEdificio, isovista, campiona, inPoligoni } from './geometria.js?v=2';
+import { SOGLIE, HW_PEDONE, HW_AUTO } from './config.js?v=4';
+import { vociPunto } from './voci.js?v=3';
+import { uscite } from './bussola.js?v=5';
+import { trattoVicino, alberiLungo, toccaVerde, luoghiVisibili, categorie } from './attorno.js?v=3';
+import { segnalatiDa, segnalatiInVista, civicoVicino } from './luoghi.js?v=1';
 import { tileAttorno } from './tile.js?v=2';
 
+const titolo = t => t.toLowerCase().replace(/(^|[\s'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 const tipoStrada = hw => (HW_PEDONE.includes(hw) ? 'pedone' : HW_AUTO.includes(hw) ? 'auto' : null);
 
 // `comune` = geometrie GeoJSON dove gli edifici sono noti: fuori di lì il punto non si calcola (sembrerebbe tutto aperto).
@@ -13,7 +15,7 @@ const tipoStrada = hw => (HW_PEDONE.includes(hw) ? 'pedone' : HW_AUTO.includes(h
 export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, comune, attorno = {}) {
   const campioni = campiona(parti, pezzi, cfg.passo), lonlat = campioni.map(c => c.lonlat);
   const pr = proiezione(campioni[0].lonlat), xy = lonlat.map(pr.xy);
-  const { osm, luoghi, leggiStrade } = attorno;
+  const { osm, luoghi, leggiStrade, segnalati, civici } = attorno;
 
   // costa: dove è a tiro servono edifici fino a 300 m
   const indiceCosta = osm && creaIndice(osm.costa.map(l => ({ anelli: [l.map(pr.xy)] })));
@@ -38,7 +40,11 @@ export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, 
   const indiceVerde = osm && creaIndice(osm.verde.map(anelli => ({ anelli: anelli.map(a => a.map(pr.xy)) })));
   const contaAlberi = alberi && alberiLungo(campioni, xy, alberi, campioni.at(-1).m);
 
-  const punti = [], usati = new Map();   // usati: luogo → posizione nell'elenco restituito
+  // monumenti e uffici: solo da mostrare, fuori dal voto
+  const elencoSegnalati = segnalati ? segnalatiDa(segnalati) : null;
+  const indiceSegnalati = elencoSegnalati && creaIndice(elencoSegnalati.map((s, i) => { const q = pr.xy(s.lonlat); return { anelli: [[q]], xy: q, i }; }));
+
+  const punti = [], usati = new Map(), usatiSegnalati = new Map();   // usati: luogo → posizione nell'elenco restituito
   let scartati = 0, fuori = 0;
   campioni.forEach((c, i) => {
     const p = xy[i];
@@ -60,9 +66,21 @@ export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, 
       toccaVerde: verde ? verde.prato : null, strada, luoghi: visibili, acqua });
     const vie = indiceStrade ? uscite(p, iso.d, indiceStrade.vicini(p, 35), tipoStrada) : [];
     const indici = (visibili || []).map(l => { if (!usati.has(l.i)) usati.set(l.i, usati.size); return usati.get(l.i); });
-    punti.push({ ...c, ...iso, voci, voto, luoghi: indici, uscite: vie, hw: strada?.hw ?? null,
+    const notevoli = (indiceSegnalati ? segnalatiInVista(p, iso, indiceSegnalati, indice, cfg.raggio) : [])
+      .map(j => { if (!usatiSegnalati.has(j)) usatiSegnalati.set(j, usatiSegnalati.size); return usatiSegnalati.get(j); });
+    punti.push({ ...c, ...iso, voci, voto, luoghi: indici, segnalati: notevoli, uscite: vie, hw: strada?.hw ?? null,
       dir: { verde: verde ? verde.verso : null, acqua, negozi: versoNegozi } });
   });
-  return { punti, scartati, fuori, luoghi: [...usati.keys()].map(i => elencoLuoghi[i]),
-    mancanti: [!osm && 'alberi, verde e costa', !elencoLuoghi && 'luoghi', !indiceStrade && 'qualità delle strade'].filter(Boolean) };
+  // civico più vicino, solo per ciò che si vede
+  const lati = [0, 1].map(k => xy.reduce(([min, max], p) => [Math.min(min, p[k]), Math.max(max, p[k])], [Infinity, -Infinity]));
+  const vicino = q => q.every((v, k) => v > lati[k][0] - 150 && v < lati[k][1] + 150);
+  const indiceCivici = civici && creaIndice(civici.civici.flatMap(([lon, lat, n, v]) => {
+    const q = pr.xy([lon, lat]);
+    return vicino(q) ? [{ anelli: [[q]], xy: q, testo: `${titolo(civici.vie[v])} ${n}` }] : [];
+  }));
+  const conCivico = l => ({ ...l, civico: indiceCivici ? civicoVicino(pr.xy(l.lonlat), indiceCivici) : null });
+
+  return { punti, scartati, fuori, luoghi: [...usati.keys()].map(i => conCivico(elencoLuoghi[i])),
+    segnalati: [...usatiSegnalati.keys()].map(i => conCivico(elencoSegnalati[i])),
+    mancanti: [!osm && 'alberi, verde e costa', !elencoLuoghi && 'luoghi', segnalati === null && 'monumenti e uffici', !indiceStrade && 'qualità delle strade'].filter(Boolean) };
 }

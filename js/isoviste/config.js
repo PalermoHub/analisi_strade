@@ -12,6 +12,8 @@ export const CONFIG = {
   zoomStrade: 16,   // zoom massimo dell'archivio
   luoghi: 'https://palermodigitaltwin.opendatasicilia.it/dati/camminabilita/luoghi_osm.json',
   osm: '../../data/isoviste_osm.json',   // alberi, verde e costa (scripts/isoviste_osm.py)
+  segnalati: '../../data/isoviste_segnalati.json',   // monumenti e uffici, solo da mostrare (scripts/isoviste_segnalati.py)
+  civici: '../../data/civici.json',
 };
 
 // Nell'ordine in cui si mostrano e in cui si impilano i segmenti della bussola (dal centro).

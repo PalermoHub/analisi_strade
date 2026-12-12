@@ -20,8 +20,8 @@ import { creaTabRaggio } from './tab_raggio.js?v=35';
 import { creaMappaRaggio } from './mappa_raggio.js?v=12';
 import { creaScheda, righeFondo } from './scheda.js?v=20';
 import { creaSensi } from './sensi_marcia.js?v=3';
-import { creaIsoviste } from './isoviste/mappa.js?v=7';
-import { creaTabVista } from './tab_vista.js?v=6';
+import { creaIsoviste } from './isoviste/mappa.js?v=8';
+import { creaTabVista } from './tab_vista.js?v=7';
 import { creaSceltaRilievo } from './rilievo.js?v=1';
 import { creaPannello } from './pannello.js?v=2';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
@@ -580,7 +580,7 @@ async function avvio() {
     });
     map.on('mouseenter', 'aree-ped-fill', () => { if (trascinando === null) map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'aree-ped-fill', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
-    map.on('click', 'bersaglio', e => { if (trascinando === null && !mappaPerc?.cattura() && !mappaRag?.cattura()) { if (e.features[0].properties.id === correnteId && isoviste?.sposta(e.lngLat, 40)) return; seleziona(e.features[0].properties.id); sensi?.mostra(e.point, e.lngLat); } });
+    map.on('click', 'bersaglio', e => { if (!isoviste?.sopraSimbolo(e.point) && trascinando === null && !mappaPerc?.cattura() && !mappaRag?.cattura()) { if (e.features[0].properties.id === correnteId && isoviste?.sposta(e.lngLat, 40)) return; seleziona(e.features[0].properties.id); sensi?.mostra(e.point, e.lngLat); } });
     map.on('mouseenter', 'bersaglio', () => { if (trascinando === null) map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'bersaglio', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
     isoviste = creaIsoviste(map, { legenda: $('leg-vista'), sotto: 'selezione', onStato: s => tabVista.aggiorna(s), onCambio: on => {
