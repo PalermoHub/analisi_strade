@@ -59,7 +59,7 @@ export const COME = { sopra: 'sopra i tetti', ingresso: 'l’ingresso' };
 
 export function frasi(p, luoghi, segnalati = []) {
   const out = [p.voto == null ? 'Dati insufficienti per un giudizio.'
-    : `Per la camminata quotidiana il punto risulta di qualità ${giudizio(Math.round(p.voto)).testo} (${Math.round(p.voto)}/100).`];
+    : `Per una passeggiata in città il punto risulta di qualità ${giudizio(Math.round(p.voto)).testo} (${Math.round(p.voto)}/100).`];
   if (HW_PEDONE.includes(p.hw)) out.push('Strada pedonale o sentiero: lo spazio è per chi cammina.');
   else if (p.hw === 'living_street') out.push('Strada a precedenza pedonale, aperta anche alle auto.');
   else if (HW_AUTO.includes(p.hw)) out.push('Strada carrabile: lo spazio si condivide con le auto.');

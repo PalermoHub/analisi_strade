@@ -2,8 +2,9 @@
 import { sigla } from './isoviste/strati.js?v=4';
 import { CONFIG, VOCI, NEUTRO } from './isoviste/config.js?v=6';
 import { bussola, spicchi, ICONE, DISEGNI } from './isoviste/bussola.js?v=7';
-import { giudizio, frasi } from './isoviste/voci.js?v=5';
+import { giudizio, frasi } from './isoviste/voci.js?v=6';
 import { quotaA, salitaDiscesa } from './profilo.js';
+import { territorioDi } from './territorio.js';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
 const fmt = (n, dec = 0) => n.toLocaleString('it-IT', { maximumFractionDigits: dec, minimumFractionDigits: dec });
@@ -13,10 +14,14 @@ const COLORI = Object.fromEntries(VOCI.map(v => [v.id, v.colore]));
 const icona = (d, colore) => { const e = s('svg', { viewBox: '0 0 24 24', class: 'vista-ico', 'aria-hidden': 'true' }); e.style.color = colore; e.append(s('path', { d })); return e; };
 const sezione = titolo => { const e = el('section', 'vista-sez'); e.append(el('h4', '', titolo)); return e; };
 
-export function creaTabVista(corpo, { onPunto }) {
+export function creaTabVista(corpo, { onPunto, territori }) {
   const testa = el('div', 'vista-testa');
   const nome = el('p', 'vista-via');
-  testa.append(el('h3', '', "Bussola dell'esposizione · Palermo"), nome, el('p', 'vista-esp', 'Camminata quotidiana'));
+  // territorio del punto scelto: segue il cursore, una via può attraversarne più d'uno
+  const zone = el('dl', 'vista-zone');
+  const zona = etichetta => { const d = el('div'), v = el('dd'); d.append(el('dt', '', etichetta), v); zone.append(d); return v; };
+  const circ = zona('Circoscrizione'), quart = zona('Quartiere'), upl = zona('UPL');
+  testa.append(el('h3', '', "Bussola dell'esposizione · Palermo"), nome, zone, el('p', 'vista-esp', 'Passeggiata in città'));
   const msg = el('p', 'misura-nota'); msg.setAttribute('role', 'status');
   const tutto = el('div');
 
@@ -131,7 +136,10 @@ export function creaTabVista(corpo, { onPunto }) {
     msg.textContent = !acceso ? 'Isoviste spente.' : messaggio;
     msg.hidden = !msg.textContent;
     tutto.hidden = !punto;
+    zone.hidden = !punto;
     if (!punto) return;
+    const t = territorioDi(territori?.() || [], { lng: punto.lonlat[0], lat: punto.lonlat[1] });
+    circ.textContent = t.circ || '—'; quart.textContent = t.quart || '—'; upl.textContent = t.upl || '—';
     const g = giudizio(punto.voto == null ? null : Math.round(punto.voto));
     numeroVoto.textContent = g ? fmt(punto.voto) : 'n.d.';
     pieno.setAttribute('stroke-dasharray', `${GIRO * (punto.voto || 0) / 100} ${GIRO}`);

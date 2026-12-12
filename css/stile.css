@@ -1119,6 +1119,11 @@ body{grid-template-rows:minmax(0,1fr)}
 /* tab «Vista» */
 .vista-testa h3{margin:.5rem 0 0;font-size:var(--t-s);text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}
 .vista-via{margin:.125rem 0 0;font-size:var(--t-m);font-weight:600}
+.vista-zone{margin:.25rem 0;font-size:var(--t-s)}
+.vista-zone[hidden]{display:none}
+.vista-zone>div{display:flex;gap:.375rem}
+.vista-zone dt{color:var(--mute)}
+.vista-zone dd{margin:0}
 .vista-esp{margin:0 0 .5rem;font-size:var(--t-s);color:var(--mute)}
 .vista-voto{display:flex;align-items:center;gap:1rem}
 .vista-voto p{margin:0}

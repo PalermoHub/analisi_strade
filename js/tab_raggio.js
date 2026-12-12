@@ -1,5 +1,6 @@
 // Tab «Raggio a piedi» del pannello destro: clic su un punto e le strade raggiungibili a piedi entro il budget si colorano per minuti.
 // Il calcolo (js/raggio.js) gira nel browser sul grafo di data/router_rete.json; lo stato sta nell'indirizzo (#raggio/lat,lon/t=15/v=1.4/stairs=1/p=medio).
+import { territorioDi } from './territorio.js';
 import { creaGrafo, nodoVicino } from './percorso.js';
 import { raggio, PROFILI } from './raggio.js?v=3';
 import { leggiCivici } from './civici.js';
@@ -37,7 +38,7 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
   const s = { profilo: 'medio', budget: 15, v: 1.4, scale: true, salite: true, semafori: true, origine: null, avviso: '', scala: leggiScala(), ar: false };
   const mezzoDi = () => PROFILI[s.profilo]?.mezzo || null;   // 'bici' | 'ebike' | null (a piedi)
   let tempiR = null;                                         // tempi di ritorno (andata/ritorno), come tempiN
-  let grafo = null, semafori = null, tempiN = null, distN = null, poligoni = null, griglia = null, civiciDati = null, civiciCaricati = false, caricamento = null, ris = null, vie = [], tutte = false, attivo = false, timer = 0, ui = null, daHash = iniziale || leggiLink(location.search);
+  let grafo = null, semafori = null, tempiN = null, distN = null, griglia = null, civiciDati = null, civiciCaricati = false, caricamento = null, ris = null, vie = [], tutte = false, attivo = false, timer = 0, ui = null, daHash = iniziale || leggiLink(location.search);
 
   async function carica() {
     if (grafo) return grafo;
@@ -81,14 +82,6 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
     history.replaceState(null, '', conLink(scriviLink(s)));
   }
 
-  // Territorio (UPL, quartiere, circoscrizione) del punto: point-in-polygon sui poligoni di data/territori.geojson, costruiti al primo uso.
-  function territorioDi(ll) {
-    if (!poligoni) poligoni = (territori?.() || []).map(f => ({ l: f.properties.livello, n: f.properties.nome, p: f.geometry.coordinates }));
-    const inAnello = a => { let d = false; for (let j = 0, k = a.length - 1; j < a.length; k = j++) { const [xi, yi] = a[j], [xk, yk] = a[k]; if ((yi > ll.lat) !== (yk > ll.lat) && ll.lng < (xk - xi) * (ll.lat - yi) / (yk - yi) + xi) d = !d; } return d; };
-    const dentro = anelli => inAnello(anelli[0]) && !anelli.slice(1).some(inAnello);
-    const trova = l => poligoni.find(q => q.l === l && dentro(q.p))?.n;
-    return { upl: trova('upl'), quart: trova('quart'), circ: trova('circ') };
-  }
   // Civico ANNCSU più vicino al punto (entro 30 m): il file (~5,5 MB) si scarica al primo tooltip e si indicizza in una griglia di ~45 m.
   const CELLA = 0.0004, MAX_CIVICO_M = 30;
   function civicoVicino(ll) {
@@ -108,7 +101,7 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
   const forma = v => `${v.mq ? `media ${num(v.dq / v.mq * 100)}%` : 'media —'} · max ${num(v.pmax, 0)}%${v.ms ? ` · sin. ${num(v.sin / v.ms, 2)}` : ''}`;
   // Territorio della via: punto centrale di un arco raggiunto (campione), calcolato solo per le righe mostrate.
   function territorioVia(v) {
-    if (v.terr === undefined) { const f = grafo.geom[v.ks[v.ks.length >> 1]], i = (f.length >> 2) * 2; v.terrO = territorioDi({ lng: f[i], lat: f[i + 1] }); v.terr = luogoTab(v.terrO); }
+    if (v.terr === undefined) { const f = grafo.geom[v.ks[v.ks.length >> 1]], i = (f.length >> 2) * 2; v.terrO = territorioDi(territori?.() || [], { lng: f[i], lat: f[i + 1] }); v.terr = luogoTab(v.terrO); }
     return v.terr;
   }
   // Tooltip sull'arco `k` toccato in `ll`: via, territorio, distanza e tempo dall'origine (stimati con la quota di arco percorsa dall'estremo raggiunto per primo).
@@ -129,7 +122,7 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
     }
     const fr = tot ? prima / tot : 0, lung = a[2] || 0, altro = tempiN[a[1 - da]];
     const m = distN[nodo] + fr * lung, sec = Math.min(s.budget * 60, tempiN[nodo] + fr * (altro !== Infinity ? altro - tempiN[nodo] : lung / s.v));
-    const nome = grafo.nomi && grafo.nome_arco[k] >= 0 ? grafo.nomi[grafo.nome_arco[k]] : null, t = territorioDi(ll);
+    const nome = grafo.nomi && grafo.nome_arco[k] >= 0 ? grafo.nomi[grafo.nome_arco[k]] : null, t = territorioDi(territori?.() || [], ll);
     const righe = [luogoDi(t), `${num(m / 1000, m < 1000 ? 2 : 1)} km dal punto di partenza`, `${Math.max(1, Math.round(sec / 60))} min ${NOME_MEZZO[mezzoDi()] || 'a piedi'}${tempiR && Number.isFinite(tempiR[nodo]) ? ` · ritorno ${Math.max(1, Math.round(tempiR[nodo] / 60))} min` : ''}`], civ = civicoVicino(ll);
     if (civ) righe.push(`Civico vicino: ${civ}`);
     return { titolo: nome || 'Strada senza nome', righe };
@@ -247,7 +240,7 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
 
   // Download di tutte le strade raggiunte (non solo le righe mostrate): CSV (UTF-8 con BOM, virgola, punto decimale) o JSON con i parametri del calcolo.
   function scarica(formato) {
-    const og = s.origine, t = territorioDi({ lat: og.lat, lng: og.lon });
+    const og = s.origine, t = territorioDi(territori?.() || [], { lat: og.lat, lng: og.lon });
     const r1 = (x, d = 1) => (x == null || !isFinite(x) ? null : +x.toFixed(d));
     const righe = vie.map(v => {
       const to = terrOggetto(v);
@@ -281,7 +274,7 @@ export function creaTabRaggio(host, { base = '', territori, onMappa, onAttesa, o
     const tb = el('table', 'misura-tab'), tr = el('tr'), bd = el('tbody');
     for (const h of ['Id via', 'Via', 'Tipo di strada', 'Fondo', 'Tratto', 'Da–a (min)', 'Altimetria', 'Pendenza e forma', 'Territorio']) tr.append(el('th', '', h));
     tb.append(el('thead')); tb.firstChild.append(tr);
-    const og = s.origine, lo = { lat: og.lat, lng: og.lon }, t = territorioDi(lo), civ = civicoVicino(lo);
+    const og = s.origine, lo = { lat: og.lat, lng: og.lon }, t = territorioDi(territori?.() || [], lo), civ = civicoVicino(lo);
     const nodoNome = (() => { for (let i = grafo.inizio[og.nodo]; i < grafo.inizio[og.nodo + 1]; i++) { const n = grafo.nome_arco?.[grafo.voce[i] >> 1]; if (n >= 0) return grafo.nomi[n]; } return null; })();
     const quotaOg = (() => { const a = grafo.archi[grafo.voce[grafo.inizio[og.nodo]] >> 1]; const q = a?.[0] === og.nodo ? a[3] : a?.[4]; return q == null ? '—' : `${num(q, 0)} m`; })();
     const xo = el('tr', 'rag-partenza');

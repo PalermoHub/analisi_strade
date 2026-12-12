@@ -16,12 +16,12 @@ import { creaTabIsocrone } from './tab_isocrone.js?v=15';
 import { creaMappaIsocrone } from './mappa_isocrone.js?v=9';
 import { creaTabPercorso } from './tab_percorso.js?v=5';
 import { creaMappaPercorso } from './mappa_percorso.js?v=2';
-import { creaTabRaggio } from './tab_raggio.js?v=35';
+import { creaTabRaggio } from './tab_raggio.js?v=36';
 import { creaMappaRaggio } from './mappa_raggio.js?v=12';
 import { creaScheda, righeFondo } from './scheda.js?v=20';
 import { creaSensi } from './sensi_marcia.js?v=3';
 import { creaIsoviste } from './isoviste/mappa.js?v=10';
-import { creaTabVista } from './tab_vista.js?v=9';
+import { creaTabVista } from './tab_vista.js?v=10';
 import { creaSceltaRilievo } from './rilievo.js?v=1';
 import { creaPannello } from './pannello.js?v=2';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
@@ -445,7 +445,7 @@ async function avvio() {
     onMappa: ids => { if (map?.getLayer('pericolose')) { map.setFilter('pericolose', ['in', ['get', 'id'], ['literal', ids || []]]); map.setLayoutProperty('pericolose', 'visibility', ids ? 'visible' : 'none'); } else daEvidenziare = ids; } });
   tabPerc = creaTabPercorso($('tp-percorso'), { onMappa: o => mappaPerc?.imposta(o), onSonda: p => mappaPerc?.sonda(p), onAttesa: b => mappaPerc?.inAttesa(b), onAdatta: l => saltaAdatta ? (saltaAdatta = false) : mappaPerc?.adatta(l, () => ({ ...margini(), left: innerWidth > 640 ? 340 : 70 })) });   // a sinistra c'è la legenda: il percorso non ci finisce sotto
   tabRag = creaTabRaggio($('tp-raggio'), { tabella: $('rag-tabella'), infoVia: id => { const v = perId.get(id); if (!v) return null; const f = righeFondo(v, TIPI, fmt).righe; return { nome: v.nome, categoria: v.categoria, tipo: f[0][1], fondo: [f[1][1], f[2][1]].filter(x => x !== 'non rilevata').join(' · ') || 'non rilevato' }; }, onElenco: c => { const bt = $('b-tabella'); if (bt) bt.hidden = !c; map?.resize?.(); }, territori: () => geo.features, iniziale: iniziale?.rag && { lon: iniziale.rag.c?.[0], lat: iniziale.rag.c?.[1], budget: iniziale.rag.t ?? 15, v: iniziale.rag.v ?? 1.4, scale: iniziale.rag.s !== 0, profilo: iniziale.rag.p ?? 'medio', ar: iniziale.rag.ar === 1 }, onColori: c => mappaRag?.colori(c), onRilascia: (x, y) => { const r = map.getCanvas().getBoundingClientRect(), t = document.elementFromPoint(x, y); if (t === map.getCanvas() || t?.closest('.maplibregl-marker')) tabRag.clic(map.unproject([x - r.left, y - r.top])); }, onMappa: o => mappaRag?.imposta(o), onAttesa: b => mappaRag?.inAttesa(b), onAdatta: fc => { if (saltaAdatta) { saltaAdatta = false; return; } const b = new maplibregl.LngLatBounds(); fc.features.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c))); map.fitBounds(b, { padding: { ...margini(), left: innerWidth > 640 ? 340 : 70 }, maxZoom: 17 }); } });
-  tabVista = creaTabVista($('tp-vista'), { onPunto: i => isoviste?.vai(i) });
+  tabVista = creaTabVista($('tp-vista'), { onPunto: i => isoviste?.vai(i), territori: () => territoriGeo?.features });
   misura = creaMisura('', { onApri: () => pannello.imposta(true), onTab: id => { aggiornaRilievo(); attivaIsoviste(id === 'vista'); if (id === 'accessibilita') tabAcc.mostra(); if (id === 'incidenti') tabInc.mostra(); else tabInc.nascondi(); if (id === 'isocrone') tabIso.mostra(); else { tabIso.nascondi(); mappaIso?.nascondi(); } if (id === 'percorso') { mappaPerc?.mostra(); tabPerc.mostra(); } else { tabPerc.nascondi(); mappaPerc?.nascondi(); } if (id === 'raggio') { mappaRag?.mostra(); tabRag.mostra(); } else { tabRag.nascondi(); mappaRag?.nascondi(); } } });
   map = new maplibregl.Map({
     container: 'mappa', hash: !iniziale?.c, ...(iniziale?.c ? { center: iniziale.c, zoom: iniziale.z ?? 14, bearing: iniziale.b ?? 0, pitch: iniziale.p ?? 0 } : { bounds: VISTA_BASE.bbox, fitBoundsOptions: { padding: paddingHome() } }), maxBounds: LIMITE, maxZoom: 19, attributionControl: { compact: true },
