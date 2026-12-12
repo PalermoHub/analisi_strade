@@ -5,6 +5,8 @@ import { poligonoVisto, proiezione } from './geometria.js?v=4';
 import { linea, piuVicino, tela, agganciaLinee, altraVia } from './strati.js?v=5';
 import { creaPercorso, percorsoPuntoA } from '../geo.js';
 import { TIPI_IT, verso, rotta, breve } from './luoghi.js?v=4';
+import { comeArrivare } from './arrivare.js?v=1';
+import { conIcona } from '../icone.js?v=1';
 import { disegnaIcona, COLORI_SERVIZIO } from '../mappa_isocrone.js?v=9';
 
 const FOTO = 'https://palermodigitaltwin.opendatasicilia.it/dati/monumenti/';
@@ -308,6 +310,9 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato, vieSotto,
     else if (l.civico) box.append(nodo('div', `Vicino a ${l.civico}`));
     if (l.uffici) box.append(nodo('div', l.uffici.length === 1 ? '1 ufficio' : `${l.uffici.length} uffici`));
     if (!estesa) return box;
+    const percorso = collega('Come arrivare a piedi', comeArrivare(l));
+    percorso.className = 'isv-arriva';
+    box.append(conIcona(percorso, 'piedi'));
     if (l.foto) box.append(nodo('img', '', { src: new URL(l.foto, FOTO).href, alt: '', loading: 'lazy' }));
     if (l.descrizione) box.append(nodo('p', l.descrizione));
     const pagina = l.url && collega('Scheda del Portale del Turismo', l.url);

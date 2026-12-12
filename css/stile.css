@@ -262,6 +262,9 @@ body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto mi
 .isv-scheda img{display:block;width:100%;max-height:9rem;object-fit:cover;margin:.375rem 0;border-radius:var(--r-s)}
 .isv-scheda p{margin:.375rem 0}
 .isv-scheda a{color:var(--acc)}
+.isv-scheda a.isv-arriva{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;margin:.5rem 0;padding:.25rem .75rem;border:1px solid var(--line);border-radius:var(--r-s);background:var(--sup);color:var(--ink);font-size:var(--t-s);font-weight:600;text-decoration:none}
+.isv-scheda a.isv-arriva:hover{background:var(--sel)}
+.isv-arriva .ico{display:flex;color:var(--acc)}
 .isv-scheda ul{margin:.375rem 0 0;padding-left:1rem}
 .isv-scheda li{margin-top:.25rem}
 
