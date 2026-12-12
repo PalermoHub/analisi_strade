@@ -34,7 +34,7 @@
 
 <script>try{var t=localStorage.getItem('analisi-strade-tema');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark'){document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#12161d'}}catch(e){}</script>
 <link rel="stylesheet" href="css/maplibre-gl.css">
-<link rel="stylesheet" href="css/stile.css?v=172">
+<link rel="stylesheet" href="css/stile.css?v=173">
 
 <!-- Google Analytics: caricato dopo il primo rendering, per non rallentare l'avvio -->
 <script>
@@ -161,6 +161,7 @@
   <div id="schede-info" role="group" aria-label="Sezione">
     <button type="button" data-info="fonti" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Fonti dei dati</span></button>
     <button type="button" data-info="guida" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 21.5A2.5 2.5 0 0 1 6.5 19H20"/></svg><span>Guida</span></button>
+<button type="button" data-info="isovista" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg><span>Isovista</span></button>
 <button type="button" data-info="credits" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2.1.8 3.5 2.8 3.5 5.5"/></svg><span>Credits</span></button>
   </div>
   <div id="corpo-info" tabindex="-1">
@@ -191,7 +192,7 @@
           <li><strong>Linea tratteggiata</strong>: sentiero (stessi colori delle strade).</li>
         </ul>
         <p>Che cosa vuol dire «5%»? Che ogni 100 metri in avanti ci si alza di 5 metri. Il numero accanto a ogni voce dice quante vie ci sono in quella classe. <strong>Cliccando su una voce</strong> la mappa mostra solo quelle vie; cliccandoci di nuovo, tornano tutte.</p>
-        <p>Sotto la legenda ci sono sei comandi: l’interruttore <strong>Live zoom</strong> (acceso di default) fa adattare la mappa alle vie rimaste ogni volta che cambi un filtro; l’interruttore <strong>Civici</strong> mostra i numeri civici (compaiono ingrandendo la mappa), l’interruttore <strong>Aree pedonali</strong> mostra o nasconde aree pedonali e piazze, l’interruttore <strong>Sensi di marcia</strong> disegna le frecce sui tratti a senso unico (da OpenStreetMap, dallo zoom 14,5; un clic su una strada dice se quel tratto è a senso unico), l’interruttore <strong>Salita nel verso</strong> colora i sensi unici con verso noto per la pendenza <em>nel verso di marcia</em> (blu in discesa, verde in piano, arancio e rosso in salita; il resto resta grigio) e sostituisce la legenda della pendenza media con quella nuova, che funziona anch’essa da filtro (un clic su una fascia mostra solo quelle vie), e il cursore <strong>Esagerazione</strong> allarga le altezze del profilo disegnato in mappa, da ×1 (scala reale) a ×10, per vedere meglio anche le piccole salite.</p>
+        <p>Sotto la legenda ci sono sette comandi: l’interruttore <strong>Live zoom</strong> (acceso di default) fa adattare la mappa alle vie rimaste ogni volta che cambi un filtro; l’interruttore <strong>Civici</strong> mostra i numeri civici (compaiono ingrandendo la mappa), l’interruttore <strong>Aree pedonali</strong> mostra o nasconde aree pedonali e piazze, l’interruttore <strong>Sensi di marcia</strong> disegna le frecce sui tratti a senso unico (da OpenStreetMap, dallo zoom 14,5; un clic su una strada dice se quel tratto è a senso unico), l’interruttore <strong>Salita nel verso</strong> colora i sensi unici con verso noto per la pendenza <em>nel verso di marcia</em> (blu in discesa, verde in piano, arancio e rosso in salita; il resto resta grigio) e sostituisce la legenda della pendenza media con quella nuova, che funziona anch’essa da filtro (un clic su una fascia mostra solo quelle vie), l’interruttore <strong>Isoviste</strong> mostra che cosa si vede dalla via scelta (vedi il punto 11), e il cursore <strong>Esagerazione</strong> allarga le altezze del profilo disegnato in mappa, da ×1 (scala reale) a ×10, per vedere meglio anche le piccole salite.</p>
         <figure><img src="img/guida/20-pendenza-verso.jpg" alt="Mappa ingrandita sul centro di Palermo con l’interruttore «Salita nel verso» acceso: le vie a senso unico sono colorate dal blu (discesa) al verde (piano) all’arancio (salita) nel verso di marcia, le altre sono grigie e sottili; la legenda in basso a sinistra elenca le fasce con il numero di vie" loading="lazy" width="1440" height="900"><figcaption>Con «Salita nel verso» le vie a senso unico si colorano per la pendenza nel verso di marcia; la legenda è anche un filtro.</figcaption></figure>
 
         <h3>4. Aree pedonali e vie pedonali</h3>
@@ -276,7 +277,29 @@
         <figure><img src="img/guida/05-verdetti.jpg" alt="Grafico del profilo altimetrico (quota da 56 a 62 metri) e, sotto, il blocco Uso e percorribilità con i verdetti di accessibilità, ciclabilità e mezzi pesanti, tutti «Incerto», e il pulsante «Come è stato misurato»" loading="lazy" width="1440" height="900"><figcaption>In alto il profilo altimetrico (distanza in orizzontale, quota in verticale); sotto i verdetti, con pendenza massima, margine d’errore e limite.</figcaption></figure>
         <p class="guida-nota">I verdetti sono un aiuto alla lettura, non una verifica di conformità di legge.</p>
 
-        <h3>11. Il tab «Accessibilità»</h3>
+        <h3>11. Il tab «Vista»: che cosa si vede dalla via (isoviste)</h3>
+        <p>Scegli una via e apri il tab <strong>Vista</strong> (oppure accendi l’interruttore <strong>Isoviste</strong> sotto la legenda). Ogni 5 metri lungo la via la pagina calcola che cosa si vede tutto attorno, fino a 100 metri, con gli edifici che fanno da muro. La forma di ciò che si vede si chiama <strong>isovista</strong>. Il calcolo avviene nel tuo browser: per una via lunga servono alcuni secondi.</p>
+        <p>In mappa compaiono:</p>
+        <ul>
+          <li>la <strong>via colorata per voto</strong>, da 0 a 100 (dal rosso, molto bassa, al verde scuro, ottima);</li>
+          <li>un <strong>alone giallo</strong> con tutto ciò che si vede percorrendola;</li>
+          <li>un <strong>punto nero</strong> che puoi trascinare lungo la via (o toccare la via vicino), con la sua <strong>bussola</strong>;</li>
+          <li>i <strong>pallini</strong> di negozi e servizi visibili: un clic ne mostra il nome.</li>
+        </ul>
+        <figure><img src="img/guida/21-isoviste.jpg" alt="Tab Vista su Via Maqueda all’altezza dei Quattro Canti: in mappa la via colorata per voto, l’alone giallo delle aree viste e la bussola a raggi lungo le quattro strade; nel pannello il voto 70 su 100, qualità buona, l’area visibile, l’apertura e la bussola con quattro icone del pedone" loading="lazy" width="1440" height="900"><figcaption>Via Maqueda ai Quattro Canti: si vede lontano solo lungo le quattro strade, e da tutte si prosegue a piedi.</figcaption></figure>
+        <p><strong>Come si legge la bussola.</strong> Più un raggio è lungo, più lontano si vede in quella direzione. I colori dicono quali voci pesano in quel raggio. Le icone tonde attorno indicano dove si prosegue, <strong>a piedi</strong> o <strong>in auto</strong>.</p>
+        <p>Nel pannello ci sono il voto del punto, l’area visibile, la quota del cerchio di 100 metri che si vede (apertura), la direzione più aperta e i valori da 0 a 100 delle voci, con il loro peso nel voto:</p>
+        <ul>
+          <li><strong>Quiete</strong> (25) e <strong>Negozi e servizi</strong> (25);</li>
+          <li><strong>Verde</strong> (20): alberi lungo la via e spazi verdi visibili;</li>
+          <li><strong>Scala umana</strong> (15): il rapporto tra altezza degli edifici e distanza;</li>
+          <li><strong>Chiusura tra edifici</strong> (10) e <strong>Vista acqua</strong> (5): se si vede il mare.</li>
+        </ul>
+        <p><strong>Esperienza psico-sociale</strong> resta «n.d.» (non disponibile): non c’è un metodo per calcolarla. Una voce senza dati non vale zero: non entra nel voto. Sotto, «Cosa dice la bussola» riassume a parole e il grafico «Risultato lungo il percorso» mostra il voto punto per punto: si sposta il punto con il cursore o con un clic sul grafico.</p>
+        <figure><img src="img/guida/21b-isoviste-bussola.jpg" alt="Tab Vista sul Foro Italico Umberto I: in mappa la bussola quasi piena, con raggi verdi e blu e azzurri verso il mare e la legenda aperta con i colori; nel pannello i valori delle voci, le frasi di «Cosa dice la bussola» e il grafico del percorso" loading="lazy" width="1440" height="900"><figcaption>Il Foro Italico: spazio aperto, verde e vista sul mare. In basso a sinistra la legenda spiega i colori.</figcaption></figure>
+        <p class="guida-nota">È una vista in pianta: muri di cinta, vegetazione, auto e dislivelli non bloccano la vista. Verde, alberi e costa vengono da OpenStreetMap, che può essere incompleta; la qualità delle strade da Walkably. Il voto è un modello nostro, senza verifica sul posto.</p>
+
+        <h3>12. Il tab «Accessibilità»</h3>
         <p>Qui non si guarda una via sola ma <strong>l’intera città a confronto</strong>: una classifica dei territori. Sono tre «viste»:</p>
         <ul>
           <li><strong>Quanto è inaccessibile</strong>: la quota di strade con troppa pendenza.</li>
@@ -286,7 +309,7 @@
         <p>Scegli il livello (circoscrizione, quartiere o UPL) e tocca un territorio: la mappa si filtra su di lui e sotto compare l’elenco delle sue vie più critiche; toccando una via si torna alla sua scheda. Le barre più lunghe indicano i casi peggiori. Un territorio con pochi dati è segnato «poco affidabile» e va in fondo alla lista.</p>
         <figure><img src="img/guida/06-accessibilita.jpg" alt="Tab Accessibilità con la classifica dei quartieri e le barre colorate" loading="lazy" width="1440" height="900"><figcaption>La classifica dei territori per accessibilità.</figcaption></figure>
 
-        <h3>12. Il tab «Isocrone»</h3>
+        <h3>13. Il tab «Isocrone»</h3>
         <p>Risponde a una domanda concreta: <strong>quanto la salita allontana le persone dai servizi?</strong> Si sceglie:</p>
         <ul>
           <li>il <strong>mezzo</strong>: a piedi, in carrozzina (o con il passeggino), in bici o in e-bike. Per la carrozzina le scale e i tratti oltre l’8% di pendenza locale sono chiusi e compaiono in grigio; bici ed e-bike non salgono le scale e rispettano i sensi unici (il verso vietato è chiuso, salvo il contromano ammesso in OpenStreetMap). Passando da «In bici» a «In e-bike» si vede dove l’assistenza elettrica cambia ciò che si raggiunge;</li>
@@ -298,7 +321,7 @@
         <p>La rete stradale si colora in base ai minuti di viaggio, col mezzo scelto, dal servizio più vicino. Una frase riassume il risultato per Palermo (per esempio: «98% dei residenti raggiunge una fermata in 10 minuti su terreno piano; con la pendenza scende a 97%»), e la classifica sotto dice quali territori perdono di più.</p>
         <figure><img src="img/guida/07-isocrone.jpg" alt="Tab Isocrone con il mezzo In carrozzina scelto, la vista Solo ciò che si perde, la legenda in basso a sinistra e, sulla mappa, i tratti persi in magenta" loading="lazy" width="1440" height="900"><figcaption>Il tab «Isocrone» in carrozzina, vista «Solo ciò che si perde»: in magenta i tratti che con la pendenza o con il limite dell’8% escono dai 10 minuti.</figcaption></figure>
 
-        <h3>13. Il tab «Percorso»</h3>
+        <h3>14. Il tab «Percorso»</h3>
         <p>Calcola il <strong>percorso più rapido</strong> tra due punti, <strong>in carrozzina (o con il passeggino), in bici o in e-bike</strong>: il mezzo si sceglie con i tre pulsanti in alto. In bici e in e-bike il percorso evita le scale e rispetta i sensi unici (salvo il contromano ammesso in OpenStreetMap) e non ha un limite di pendenza: la salita rallenta ma non chiude il tratto. Tocca la mappa per la partenza (A) e poi per l’arrivo (B): i punti si agganciano all’incrocio più vicino. Per la carrozzina un cursore sceglie la <strong>pendenza massima</strong> (da 3% a 12%, di partenza 8%, il riferimento delle rampe): i tratti più ripidi e le scale restano esclusi.</p>
         <ul>
           <li>Il risultato dà lunghezza, tempo, salita e discesa, pendenza massima e metri di tratti oltre il 5%, con il profilo altimetrico del percorso.</li>
@@ -312,7 +335,7 @@
         <figure><img src="img/guida/14-percorso-limite.jpg" alt="Tab Percorso con il cursore al 5% e il messaggio: nessun percorso col limite del 5%, col 8% il percorso esiste, con il pulsante Usa il 8%" loading="lazy" width="1440" height="900"><figcaption>Con il limite al 5% non c’è un percorso: il tab indica che col 8% esiste.</figcaption></figure>
         <p>Conta solo la pendenza e la presenza di scale: fondo, larghezza, marciapiedi, scivoli e cordoli non sono noti. È uno strumento di screening, da verificare sul posto.</p>
 
-        <h3>14. Il tab «Dove arrivo»</h3>
+        <h3>15. Il tab «Dove arrivo»</h3>
         <p>Risponde a una domanda semplice: <strong>da qui, fin dove arrivo a piedi in un certo tempo?</strong> È utile per capire quanto è «vicino» un servizio, una scuola o una fermata, e come cambia la risposta per chi cammina piano, per chi ha un passeggino o una carrozzina, per chi deve evitare le scale.</p>
         <p><strong>Come si usa</strong></p>
         <ol>
@@ -337,7 +360,7 @@
         <p><strong>Condividere.</strong> Il pulsante di condivisione nella barra della mappa copia un link che conserva punto, tempo, velocità, scale, profilo e andata/ritorno: chi lo apre vede lo stesso risultato.</p>
         <p class="guida-nota">Attenzione: le velocità dei profili sono preset editoriali tra 0,8 e 1,8 m/s, non misure su persone. Non sono noti marciapiedi, attraversamenti, cordoli, fondo e traffico: è uno strumento di screening, non un percorso verificato. Per un tragitto preciso in carrozzina usa il tab «Percorso».</p>
 
-        <h3>15. Il tab «Incidenti»</h3>
+        <h3>16. Il tab «Incidenti»</h3>
         <p>Mette a confronto gli incidenti stradali con la pendenza delle strade:</p>
         <ul>
           <li><strong>Anno per anno</strong>: quanti incidenti ci sono stati, quanti gravi e quanti mortali. Un anno senza barra (2019) non è un anno senza incidenti: è un dato che manca nella fonte.</li>
@@ -349,10 +372,10 @@
         <figure><img src="img/guida/08-incidenti.jpg" alt="Tab Incidenti con le barre degli incidenti per anno e per classe di pendenza" loading="lazy" width="1440" height="900"><figcaption>Il tab «Incidenti».</figcaption></figure>
         <figure><img src="img/guida/08b-incidenti-senso.jpg" alt="Tab Incidenti, sezione «Incidenti e senso di marcia»: tre righe per senso unico, misto e doppio senso con il tasso di incidenti per km l’anno e la nota su traffico e verso del veicolo" loading="lazy" width="1440" height="900"><figcaption>«Incidenti e senso di marcia»: il tasso per km, senza correggere per il traffico.</figcaption></figure>
 
-        <h3>16. Il tab «Come è stato misurato»</h3>
+        <h3>17. Il tab «Come è stato misurato»</h3>
         <p>Spiega il metodo: come si calcolano pendenze, margine d’errore e punteggi, e che cosa i numeri <em>non</em> misurano. Se vuoi capire da dove viene un risultato, parti da qui.</p>
 
-        <h3>17. Cose da sapere (i limiti dei dati)</h3>
+        <h3>18. Cose da sapere (i limiti dei dati)</h3>
         <ul>
           <li>Le quote vengono da un modello del <strong>terreno nudo</strong>: ponti, cavalcavia e sottopassi risultano «appiattiti» o corretti, quindi vicino a queste opere i numeri possono essere imprecisi.</li>
           <li>Strade e sentieri sono quelli di <strong>OpenStreetMap</strong>, una mappa costruita da volontari: può avere errori o vie mancanti.</li>
@@ -363,7 +386,7 @@
           <li>Gli incidenti sono quelli rilevati dalla Polizia Municipale, agganciati alla via più vicina; il tasso per chilometro non tiene conto del traffico.</li>
         </ul>
 
-        <h3>18. Scorciatoie da tastiera</h3>
+        <h3>19. Scorciatoie da tastiera</h3>
         <ul class="guida-tasti">
           <li><kbd>/</kbd> vai alla ricerca</li>
           <li><kbd>F</kbd> apri o chiudi i filtri per territorio</li>
@@ -375,6 +398,41 @@
       </div>
     </section>
     <section id="info-fonti" aria-label="Fonti dei dati" hidden><div id="fonti-corpo" class="fonti-corpo"></div></section>
+    <section id="info-isovista" aria-label="Isovista" hidden>
+      <div class="guida">
+        <h3>Che cos’è un’isovista</h3>
+        <p>È quello che si vede da un punto: tutto lo spazio raggiungibile con linee visive rette che partono dall’occhio di chi osserva, senza incontrare ostacoli come muri, edifici o vegetazione. In tre dimensioni è un volume, in pianta è un’area.</p>
+        <p>Il termine è stato coniato nel 1967 dall’architetto paesaggista <strong>Clifford Tandy</strong> e reso celebre nel 1979 da <strong>Michael Benedikt</strong>. In architettura e urbanistica serve a studiare come le persone percepiscono uno spazio e ci si muovono.</p>
+        <ul>
+          <li><strong>Analisi dinamica.</strong> Mentre si cammina, l’isovista cambia di continuo: la sequenza mostra che cosa compare e che cosa scompare dalla vista lungo il percorso.</li>
+          <li><strong>A che cosa serve.</strong> Nel progetto di musei, ospedali, spazi pubblici e città aiuta a valutare orientamento (<em>wayfinding</em>), sicurezza, riservatezza e impatto visivo degli edifici.</li>
+          <li><strong>Strumenti.</strong> Esistono software dedicati, come Isovists.org o i plugin per Rhino e Grasshopper, che da una planimetria producono mappe e grafi di visibilità (<em>Visibility Graph Analysis</em>).</li>
+        </ul>
+
+        <h3>Come sono state calcolate qui</h3>
+        <p>Nessuno di quei software: il calcolo è scritto per questa pagina e gira <strong>nel tuo browser</strong> quando scegli una via. È un’isovista <strong>in pianta</strong>, e gli unici muri sono gli edifici.</p>
+        <ol>
+          <li><strong>I punti.</strong> La via viene divisa in punti, uno ogni <strong>5 metri</strong>, più l’arrivo.</li>
+          <li><strong>Gli edifici.</strong> Si scaricano solo le sagome attorno alla via, con la loro altezza, dal file <code>edificato.pmtiles</code> del progetto palermo_popolazione.</li>
+          <li><strong>I raggi.</strong> Da ogni punto partono <strong>180 raggi</strong>, uno ogni 2 gradi, lunghi al massimo <strong>100 metri</strong>. Ogni raggio si ferma sul primo muro che incontra.</li>
+          <li><strong>L’area vista</strong> è il poligono che unisce le estremità dei raggi. L’<strong>apertura</strong> è la quota che quell’area occupa del poligono senza ostacoli (il cerchio di 100 metri): 100% vuol dire nessun edificio. La <strong>direzione più aperta</strong> è il centro del più largo ventaglio di raggi che arrivano alla distanza massima osservata da quel punto.</li>
+          <li><strong>Punti esclusi.</strong> Quelli che cadono dentro la sagoma di un edificio (portici, passaggi coperti) e quelli fuori dal comune, dove mancano gli edifici: sembrerebbe tutto aperto.</li>
+        </ol>
+
+        <h3>Le voci e il voto</h3>
+        <p>Per ogni punto si calcolano sei valori da 0 a 100. Il <strong>voto</strong> è la loro media pesata.</p>
+        <ul>
+          <li><strong>Quiete</strong> (peso 25): dal tratto di strada del dataset di camminabilità Walkably più vicino, entro 15 m: 60% l’indice di qualità e 40% la lontananza dalle strade trafficate. Se quest’ultima manca, conta solo la qualità.</li>
+          <li><strong>Negozi e servizi</strong> (25): luoghi di OpenStreetMap entro 60 m e visibili (nell’isovista o a non più di 5 m da un muro colpito dai raggi). 60 punti per la quantità (pieni con 8 luoghi), 40 per la varietà tra alimentari, cibo e bevande, negozi e salute.</li>
+          <li><strong>Verde</strong> (20): 60 punti per gli alberi entro 20 m dalla via, nei 50 m prima e dopo il punto (pieni con 10 ogni 100 m); 40 per i raggi che incontrano un parco o un prato prima di un muro (pieni con un raggio su quattro).</li>
+          <li><strong>Scala umana</strong> (15): per ogni raggio che colpisce un edificio di altezza nota, il rapporto tra altezza e distanza. È pieno tra 0,5 e 3 e nullo sotto 0,1; sopra 3 cala fino alla metà, da 6 in su.</li>
+          <li><strong>Chiusura tra edifici</strong> (10): la quota di raggi che incontrano un muro entro 100 m.</li>
+          <li><strong>Vista acqua</strong> (5): raggi che raggiungono la linea di costa entro 300 m senza edifici in mezzo (pieno con un raggio su quattro). Lontano dal mare vale 0.</li>
+        </ul>
+        <p>Se un dato manca, la voce è «n.d.» e <strong>non entra nel voto</strong>: non vale zero. «Esperienza psico-sociale» è sempre n.d. perché non c’è un metodo per calcolarla. La qualità si legge così: sotto 20 molto bassa, da 20 scarsa, da 40 discreta, da 60 buona, da 80 ottima.</p>
+        <p class="guida-nota">Muri di cinta, vegetazione, auto e dislivelli non bloccano la vista. OpenStreetMap può essere incompleta, per esempio sugli alberi. Pesi e soglie sono un modello nostro, non il punteggio di Walkably, e non sono verificati sul posto. Come usare il tab «Vista» è spiegato nella Guida.</p>
+      </div>
+    </section>
     <section id="info-credits" aria-label="Credits" hidden>
       <ul class="credits">
         <li><strong>OpenDataSicilia</strong><div>© 2026 OpenDataSicilia · <a href="https://opendatasicilia.it/" target="_blank" rel="noopener">opendatasicilia.it</a><br>Applicazione: <a href="https://opensource.org/license/mit" target="_blank" rel="noopener">licenza MIT</a>.</div></li>

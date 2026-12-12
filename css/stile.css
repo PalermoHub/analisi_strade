@@ -121,6 +121,7 @@ body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto mi
 .credits strong{display:block}
 .credits div{font-size:var(--t-m)}
 @media (max-width:760px){#schede-info button{flex:1;justify-content:center}#corpo-info{padding-inline:1rem}}
+@media (max-width:560px){#schede-info{padding-inline:.25rem}#schede-info button{gap:4px;padding-inline:.25rem;white-space:nowrap}#schede-info svg{display:none}}
 .fonti-corpo{overflow:auto;padding:.5rem 1rem 1rem}
 .fonti-nota{color:var(--mute);font-size:var(--t-s)}
 .fonti-gruppo h3{margin:1rem 0 .25rem;font-size:var(--t-s);text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}
