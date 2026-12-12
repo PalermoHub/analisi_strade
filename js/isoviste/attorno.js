@@ -1,6 +1,6 @@
 // Che cosa c'è attorno alla via (strade Walkably, luoghi, alberi, verde, costa), indicizzato in metri.
-import { creaIndice, dentroEdificio, isovista } from './geometria.js?v=3';
-import { SOGLIE, CATEGORIE } from './config.js?v=5';
+import { creaIndice, dentroEdificio, isovista } from './geometria.js?v=4';
+import { SOGLIE, CATEGORIE } from './config.js?v=6';
 
 const RAD = Math.PI / 180;
 const angolo = a => ((a % 360) + 360) % 360;

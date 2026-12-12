@@ -68,7 +68,7 @@ L'elenco completo, con gli enti e le licenze ancora **da verificare** (fermate, 
 - Non c'è una quota di riferimento indipendente (GNSS, caposaldi): il profilo coincide con il modello, non è detto che il modello sia esatto.
 - Le strade con lo stesso nome formano una sola via nel grafico; le carreggiate parallele contano una volta.
 - Indici e priorità sono stime di supporto alla lettura, non misure ufficiali; pesi e soglie vanno concordati con chi li usa.
-- Le isoviste sono in pianta: muri di cinta, vegetazione, auto e dislivelli non bloccano la vista (solo per monumenti e uffici si controlla anche se l’edificio spunta sopra i tetti o se se ne vede un ingresso noto, da `data/isoviste_accessi.json`); il voto è un modello nostro, non verificato sul posto. Gli edifici, la qualità delle strade e i luoghi si leggono in linea da altri progetti.
+- Le isoviste sono in pianta: muri di cinta, vegetazione, auto e terreno non bloccano la vista (solo per monumenti e uffici si controlla anche se l’edificio spunta sopra i tetti, con la quota del suolo dal DTM, o se se ne vede un ingresso noto, da `data/isoviste_accessi.json`); il voto è un modello nostro, non verificato sul posto. Gli edifici, la qualità delle strade e i luoghi si leggono in linea da altri progetti.
 - Verificato solo con Chromium a 1280 e 375 px; il tocco su dispositivo reale non è stato provato.
 
 ## Licenza

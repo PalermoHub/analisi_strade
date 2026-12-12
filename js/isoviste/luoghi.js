@@ -1,6 +1,6 @@
 // Che cos'è ciò che si vede: tipi in italiano, direzione, civico più vicino, monumenti e uffici in vista. Funzioni pure.
-import { inAnelli, sopraITetti } from './geometria.js?v=3';
-import { SOGLIE } from './config.js?v=5';
+import { inAnelli, sopraITetti } from './geometria.js?v=4';
+import { SOGLIE } from './config.js?v=6';
 
 const RAD = Math.PI / 180;
 
@@ -76,7 +76,7 @@ function sagoma(xy, indice) {
    edificio o il punto stesso ('facciata': un raggio si ferma su quel muro, il punto cade nell'isovista o a non più di 5 m
    da un muro colpito); si vede un suo ingresso ('ingresso'); la sommità spunta sopra gli ostacoli ('sopra').
    `s.xy` e `s.porte` in metri. Restituisce [{i, modo}], dal più vicino. */
-export function segnalatiInVista(p, iso, indiceSegnalati, indiceEdifici, cfg) {
+export function segnalatiInVista(p, iso, indiceSegnalati, indiceEdifici, cfg, zp = null) {
   const { raggio } = cfg, n = iso.d.length;
   const colpi = [];
   iso.d.forEach((d, k) => { if (d < raggio) colpi.push([p[0] + d * Math.sin(k * 2 * Math.PI / n), p[1] + d * Math.cos(k * 2 * Math.PI / n)]); });
@@ -91,7 +91,7 @@ export function segnalatiInVista(p, iso, indiceSegnalati, indiceEdifici, cfg) {
     const muro = c => (suo().dentro || Math.hypot(c[0] - s.xy[0], c[1] - s.xy[1]) <= SOGLIE.accanto) && suo().edifici.some(e => sulBordo(c, e.anelli));
     const modo = scoperto(s.xy, SOGLIE.facciata) || colpi.some(muro) ? 'facciata'
       : s.porte?.some(q => rotta(p, q).m <= raggio && scoperto(q, SOGLIE.porta)) ? 'ingresso'
-        : suo().dentro && sopraITetti(p, suo().edifici, indiceEdifici, cfg, { occhio: SOGLIE.occhio, margine: SOGLIE.sporge }) ? 'sopra' : null;
+        : suo().dentro && sopraITetti(p, suo().edifici, indiceEdifici, cfg, { occhio: SOGLIE.occhio, margine: SOGLIE.sporge }, zp) ? 'sopra' : null;
     if (modo) out.push({ i: s.i, m, modo });
   }
   return out.sort((a, b) => a.m - b.m).map(({ i, modo }) => ({ i, modo }));

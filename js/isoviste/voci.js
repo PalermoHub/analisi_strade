@@ -1,6 +1,6 @@
 // Le voci 0–100 di un punto e il voto. Puro: i dati mancanti arrivano come null e restano «n.d.», mai zero.
-import { breve } from './luoghi.js?v=2';
-import { VOCI, SOGLIE, GIUDIZI, CATEGORIE, HW_PEDONE, HW_AUTO } from './config.js?v=5';
+import { breve } from './luoghi.js?v=3';
+import { VOCI, SOGLIE, GIUDIZI, CATEGORIE, HW_PEDONE, HW_AUTO } from './config.js?v=6';
 
 const cento = x => Math.max(0, Math.min(100, x));
 const quota = a => a.reduce((s, v) => s + (v ? 1 : 0), 0) / a.length;

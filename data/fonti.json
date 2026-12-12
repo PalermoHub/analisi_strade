@@ -181,7 +181,7 @@
     {
      "nome": "Tile del terreno (Terrarium) e del rilievo ombreggiato (dem_v13)",
      "ente": "ricavati dal DTM HR-DTM-5m per l'app dtm_v13_app",
-     "uso": "Vista 3D e rilievo con ombre.",
+     "uso": "Vista 3D, rilievo con ombre e quota del suolo nelle isoviste (monumenti e uffici «sopra i tetti»).",
      "licenza": "CC BY 4.0 (derivati del DTM)"
     },
     {

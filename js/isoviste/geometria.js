@@ -115,14 +115,18 @@ function incroci(px, py, anelli, sin, cos, segna) {
 }
 
 /* La sommità di `bersagli` (edifici {anelli, h}) spunta sopra gli ostacoli? Occhio a `occhio` m, devono sporgere almeno `margine` m.
-   Un ostacolo di altezza ignota copre; terreno e alberi non contano. */
-export function sopraITetti(p, bersagli, indice, { raggio, raggi }, { occhio, margine }) {
+   Le altezze partono dal suolo: `z` è la quota di ogni edificio, `zp` quella di chi guarda (se manca una delle due, tra loro il terreno è piatto).
+   Contano solo le sommità più alte dell'occhio: un edificio visto dall'alto non è «sopra i tetti».
+   Un ostacolo di altezza ignota copre; il terreno in mezzo e gli alberi non contano. */
+export function sopraITetti(p, bersagli, indice, { raggio, raggi }, { occhio, margine }, zp = null) {
+  // quota di un edificio rispetto a chi guarda
+  const base = e => (zp == null || e.z == null ? 0 : e.z - zp);
   const { sin, cos } = direzioni(raggi);
   const vicino = new Map();   // raggio → {u, soglia}: primo muro del bersaglio e pendenza da superare
   for (const b of bersagli) {
     if (b.h == null) continue;
     incroci(p[0], p[1], b.anelli, sin, cos, (k, u) => {
-      const soglia = (b.h - occhio - margine) / u;
+      const soglia = (base(b) + b.h - occhio - margine) / u;
       if (u <= raggio && soglia > 0 && !(vicino.get(k)?.u <= u)) vicino.set(k, { u, soglia });
     });
   }
@@ -132,7 +136,7 @@ export function sopraITetti(p, bersagli, indice, { raggio, raggi }, { occhio, ma
     if (bersagli.includes(e)) continue;
     incroci(p[0], p[1], e.anelli, sin, cos, (k, u) => {
       const v = vicino.get(k);
-      if (v && u < v.u - 0.01 && (e.h == null || (e.h - occhio) / u >= v.soglia)) vicino.delete(k);
+      if (v && u < v.u - 0.01 && (e.h == null || (base(e) + e.h - occhio) / u >= v.soglia)) vicino.delete(k);
     });
     if (!vicino.size) return false;
   }

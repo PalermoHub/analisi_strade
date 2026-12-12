@@ -1,6 +1,6 @@
 // La bussola, in metri attorno al punto (x = est, y = nord). La stessa geometria va in mappa e nel pannello.
-import { VOCI } from './config.js?v=5';
-import { scalaRaggio } from './voci.js?v=4';
+import { VOCI } from './config.js?v=6';
+import { scalaRaggio } from './voci.js?v=5';
 
 const RAD = Math.PI / 180;
 

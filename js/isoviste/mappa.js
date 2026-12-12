@@ -1,10 +1,10 @@
 // Isoviste in mappa: alone dell'area vista lungo la via, linea per apertura, punto trascinabile con la sua isovista.
-import { CONFIG, VOCI, NEUTRO, GIUDIZI, CATEGORIE, COLORE_ALONE } from './config.js?v=5';
-import { bussola, spicchi, ICONE, DISEGNI } from './bussola.js?v=6';
-import { poligonoVisto, proiezione } from './geometria.js?v=3';
+import { CONFIG, VOCI, NEUTRO, GIUDIZI, CATEGORIE, COLORE_ALONE } from './config.js?v=6';
+import { bussola, spicchi, ICONE, DISEGNI } from './bussola.js?v=7';
+import { poligonoVisto, proiezione } from './geometria.js?v=4';
 import { linea, piuVicino, tela } from './strati.js?v=4';
 import { creaPercorso, percorsoPuntoA } from '../geo.js';
-import { TIPI_IT, verso, rotta, breve } from './luoghi.js?v=2';
+import { TIPI_IT, verso, rotta, breve } from './luoghi.js?v=3';
 import { disegnaIcona, COLORI_SERVIZIO } from '../mappa_isocrone.js?v=9';
 
 const FOTO = 'https://palermodigitaltwin.opendatasicilia.it/dati/monumenti/';
@@ -109,7 +109,7 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
   legenda.replaceChildren(el('strong', 'Isoviste'), stato, punto, elenco);
   // lo stesso stato alimenta la legenda e il tab «Vista»
   const annuncia = () => onStato?.({ acceso, nome: via?.nome, messaggio, lung: ris?.lung, n: ris?.punti.length || 0, i: scelto, punto: ris?.punti[scelto],
-    punti: ris?.punti, luoghi: ris?.luoghi, segnalati: ris?.segnalati });
+    punti: ris?.punti, profilo: via?.profilo, luoghi: ris?.luoghi, segnalati: ris?.segnalati });
   const di = t => { messaggio = t; stato.textContent = t; stato.hidden = !t; annuncia(); };
 
   const visibile = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
@@ -184,7 +184,7 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
 
   function lavoratore() {
     if (worker) return worker;
-    worker = new Worker(new URL('./worker.js?v=7', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./worker.js?v=8', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.id !== richiesta) return;   // risposta di una via lasciata
       if (data.quota !== undefined) { di(`Calcolo le isoviste… ${fmt(data.quota * 100)}%`); return; }
@@ -286,7 +286,7 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
 
   return {
     sopraSimbolo,
-    // via = { id, parti, pezzi } oppure null. La stessa via non si ricalcola e il punto scelto resta.
+    // via = { id, parti, pezzi, profilo? } oppure null. La stessa via non si ricalcola e il punto scelto resta.
     via(v) {
       if (v && via && v.id === via.id) return;
       via = v; aggiorna();

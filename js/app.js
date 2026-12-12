@@ -20,8 +20,8 @@ import { creaTabRaggio } from './tab_raggio.js?v=35';
 import { creaMappaRaggio } from './mappa_raggio.js?v=12';
 import { creaScheda, righeFondo } from './scheda.js?v=20';
 import { creaSensi } from './sensi_marcia.js?v=3';
-import { creaIsoviste } from './isoviste/mappa.js?v=9';
-import { creaTabVista } from './tab_vista.js?v=8';
+import { creaIsoviste } from './isoviste/mappa.js?v=10';
+import { creaTabVista } from './tab_vista.js?v=9';
 import { creaSceltaRilievo } from './rilievo.js?v=1';
 import { creaPannello } from './pannello.js?v=2';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
@@ -297,7 +297,7 @@ async function seleziona(id) {
   try { p = await (await fetch(`data/profili/${id}.json`)).json(); }
   catch { isoviste?.via({ id, nome, parti: parti.slice(0, np), pezzi: null }); scheda.mostra({ v, p: null, territorio: territoriDati.vie[id], acc: schedaVia(accDati, id), inc: incidentiVia(incDati, id) }); return; }
   if (correnteId !== id) return;
-  isoviste?.via({ id, nome, parti: parti.slice(0, np), pezzi: p.pezzi });
+  isoviste?.via({ id, nome, parti: parti.slice(0, np), pezzi: p.pezzi, profilo: p });
   scheda.mostra({ v, p, ind: indicatoriVia(p, parti.slice(0, np)), cicl: ciclabilita(p), barr: barrierePendenza(p), acc: schedaVia(accDati, id), inc: incidentiVia(incDati, id), territorio: territoriDati.vie[id], ambito: () => (S ? ambito() : [0, 1]) });
   const lung = p.d[p.d.length - 1] || 1;
   S = { id, nome, p, P: creaPercorso(parti.slice(0, np), p.pezzi), lung, fin: null, off: 0, fascia: null, da: 0, a: lung };

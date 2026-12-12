@@ -15,6 +15,8 @@ export const CONFIG = {
   segnalati: '../../data/isoviste_segnalati.json',   // monumenti e uffici, solo da mostrare (scripts/isoviste_segnalati.py)
   accessi: '../../data/isoviste_accessi.json',       // ingressi di monumenti e uffici, curati a mano
   civici: '../../data/civici.json',
+  terreno: '../../tiles/terrain/{z}/{x}/{y}.png',   // quota del suolo (DTM), per «sopra i tetti»
+  zoomTerreno: 15,
 };
 
 // Nell'ordine in cui si mostrano e in cui si impilano i segmenti della bussola (dal centro).

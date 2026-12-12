@@ -1,9 +1,11 @@
 // Web Worker delle isoviste (type: module). Riceve {id, parti, pezzi}, risponde {id, punti, scartati, fuori} o {id, errore}.
-import { CONFIG } from './config.js?v=5';
+import { CONFIG } from './config.js?v=6';
 import { creaLettore, strada } from './tile.js?v=2';
-import { calcolaVia } from './calcolo.js?v=7';
+import { calcolaVia } from './calcolo.js?v=8';
+import { creaLettoreQuote } from './quote.js?v=1';
 
 const leggi = creaLettore(CONFIG.edificato, { zoom: CONFIG.zoom, strato: CONFIG.stratoEdifici });
+const leggiQuote = creaLettoreQuote(CONFIG.terreno, { zoom: CONFIG.zoomTerreno, margine: CONFIG.margine });
 const leggiStrade = creaLettore(CONFIG.walkably, { zoom: CONFIG.zoomStrade, strato: CONFIG.stratoStrade, trasforma: strada });
 
 // Scarica una volta sola; dopo un errore si riprova.
@@ -19,7 +21,7 @@ self.onmessage = async ({ data: { id, parti, pezzi } }) => {
     const [t, osm, luoghi, segnalati, accessi, civici] = await Promise.all([leggiConfini(),
       ...[leggiOsm, leggiLuoghi, leggiSegnalati, leggiAccessi, leggiCivici].map(f => f().catch(() => null))]);
     const comune = t.features.filter(f => f.properties.livello === 'circ').map(f => f.geometry);
-    const r = await calcolaVia({ parti, pezzi }, leggi, CONFIG, quota => self.postMessage({ id, quota }), comune, { osm, luoghi, leggiStrade, segnalati, accessi, civici });
+    const r = await calcolaVia({ parti, pezzi }, leggi, CONFIG, quota => self.postMessage({ id, quota }), comune, { osm, luoghi, leggiStrade, segnalati, accessi, civici, leggiQuote });
     self.postMessage({ id, ...r });
   } catch (e) {
     self.postMessage({ id, errore: String(e?.message || e) });

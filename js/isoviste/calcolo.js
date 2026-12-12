@@ -1,21 +1,22 @@
 // Isoviste di una via: campiona, legge gli edifici attorno, calcola punto per punto. Il lettore dei tile arriva da fuori.
-import { proiezione, creaIndice, dentroEdificio, isovista, campiona, inPoligoni } from './geometria.js?v=3';
-import { SOGLIE, HW_PEDONE, HW_AUTO } from './config.js?v=5';
-import { vociPunto } from './voci.js?v=4';
-import { uscite } from './bussola.js?v=6';
-import { trattoVicino, alberiLungo, toccaVerde, luoghiVisibili, categorie } from './attorno.js?v=4';
-import { segnalatiDa, segnalatiInVista, civicoVicino } from './luoghi.js?v=2';
+import { proiezione, creaIndice, dentroEdificio, isovista, campiona, inPoligoni } from './geometria.js?v=4';
+import { SOGLIE, HW_PEDONE, HW_AUTO } from './config.js?v=6';
+import { vociPunto } from './voci.js?v=5';
+import { uscite } from './bussola.js?v=7';
+import { trattoVicino, alberiLungo, toccaVerde, luoghiVisibili, categorie } from './attorno.js?v=5';
+import { segnalatiDa, segnalatiInVista, civicoVicino } from './luoghi.js?v=3';
 import { tileAttorno } from './tile.js?v=2';
 
 const titolo = t => t.toLowerCase().replace(/(^|[\s'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 const tipoStrada = hw => (HW_PEDONE.includes(hw) ? 'pedone' : HW_AUTO.includes(hw) ? 'auto' : null);
 
 // `comune` = geometrie GeoJSON dove gli edifici sono noti: fuori di lì il punto non si calcola (sembrerebbe tutto aperto).
-// `attorno` = {osm, luoghi, leggiStrade}; quel che manca lascia «n.d.» le voci che ne dipendono.
+// `attorno` = {osm, luoghi, leggiStrade, …}; quel che manca lascia «n.d.» le voci che ne dipendono.
+// `attorno.leggiQuote(punti)` → (lonlat → quota del suolo in m | null); senza, «sopra i tetti» considera il terreno piatto.
 export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, comune, attorno = {}) {
   const campioni = campiona(parti, pezzi, cfg.passo), lonlat = campioni.map(c => c.lonlat);
   const pr = proiezione(campioni[0].lonlat), xy = lonlat.map(pr.xy);
-  const { osm, luoghi, leggiStrade, segnalati, accessi, civici } = attorno;
+  const { osm, luoghi, leggiStrade, segnalati, accessi, civici, leggiQuote } = attorno;
 
   // costa: dove è a tiro servono edifici fino a 300 m
   const indiceCosta = osm && creaIndice(osm.costa.map(l => ({ anelli: [l.map(pr.xy)] })));
@@ -31,7 +32,12 @@ export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, 
     Promise.all([...tile.values()].map(([x, y]) => leggiTile(x, y))).then(v => v.flat()),
     leggiStrade ? Promise.all(tileAttorno(lonlat, 80, cfg.zoomStrade).map(([x, y]) => leggiStrade(x, y))).then(v => v.flat()).catch(() => null) : null,
   ]);
-  const indice = creaIndice(edifici.map(e => ({ h: e.h, anelli: e.anelli.map(a => a.map(pr.xy)) })));
+  // quote del suolo: servono solo a monumenti e uffici «sopra i tetti»
+  const quota = leggiQuote && segnalati ? await leggiQuote(lonlat).catch(() => null) : null;
+  const suolo = ll => quota?.(ll) ?? null;   // null = ignota: non va confusa con il livello del mare
+  // la quota di un edificio si legge al centro del riquadro: uno spigolo può stare metri più su o più giù
+  const centro = a => [0, 1].map(k => (Math.min(...a.map(v => v[k])) + Math.max(...a.map(v => v[k]))) / 2);
+  const indice = creaIndice(edifici.map(e => ({ h: e.h, z: suolo(centro(e.anelli[0])), anelli: e.anelli.map(a => a.map(pr.xy)) })));
   const indiceStrade = strade?.length ? creaIndice(strade.map(s => ({ ...s, anelli: [s.linea.map(pr.xy)] }))) : null;
   const elencoLuoghi = luoghi ? categorie(luoghi.bisogni) : null;
   const indiceLuoghi = elencoLuoghi && creaIndice(elencoLuoghi.map((l, i) => { const q = pr.xy(l.lonlat); return { anelli: [[q]], xy: q, cat: l.cat, i }; }));
@@ -66,7 +72,7 @@ export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, 
       toccaVerde: verde ? verde.prato : null, strada, luoghi: visibili, acqua });
     const vie = indiceStrade ? uscite(p, iso.d, indiceStrade.vicini(p, 35), tipoStrada) : [];
     const indici = (visibili || []).map(l => { if (!usati.has(l.i)) usati.set(l.i, usati.size); return usati.get(l.i); });
-    const notevoli = (indiceSegnalati ? segnalatiInVista(p, iso, indiceSegnalati, indice, cfg) : []);
+    const notevoli = (indiceSegnalati ? segnalatiInVista(p, iso, indiceSegnalati, indice, cfg, suolo(c.lonlat)) : []);
     const posti = notevoli.map(({ i: j }) => { if (!usatiSegnalati.has(j)) usatiSegnalati.set(j, usatiSegnalati.size); return usatiSegnalati.get(j); });
     punti.push({ ...c, ...iso, voci, voto, luoghi: indici, segnalati: posti, comeSegnalati: notevoli.map(s => s.modo), uscite: vie, hw: strada?.hw ?? null,
       dir: { verde: verde ? verde.verso : null, acqua, negozi: versoNegozi } });
@@ -82,5 +88,5 @@ export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, 
 
   return { punti, scartati, fuori, luoghi: [...usati.keys()].map(i => conCivico(elencoLuoghi[i])),
     segnalati: [...usatiSegnalati.keys()].map(i => conCivico(elencoSegnalati[i])),
-    mancanti: [!osm && 'alberi, verde e costa', !elencoLuoghi && 'luoghi', segnalati === null && 'monumenti e uffici', !indiceStrade && 'qualità delle strade'].filter(Boolean) };
+    mancanti: [!osm && 'alberi, verde e costa', !elencoLuoghi && 'luoghi', segnalati === null && 'monumenti e uffici', !indiceStrade && 'qualità delle strade', leggiQuote && segnalati && !quota && 'quota del suolo (sopra i tetti a terreno piatto)'].filter(Boolean) };
 }
