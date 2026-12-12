@@ -14,7 +14,7 @@ Un progetto di [OpenDataSicilia](https://www.opendatasicilia.it/) · PalermoHub.
 
 - **Scheda**: profilo di una via, con due cerchi da trascinare per scegliere un tratto (lunghezza, salita, discesa, pendenza media e massima) e una sonda che legge la quota. Le strade sono colorate per pendenza media (soglie 5 / 8 / 12 %).
 - **Vista 3D**: terreno dal modello digitale a 5 m, rilievo ombreggiato e profilo come «tenda» lungo il tracciato.
-- **Vista (isoviste)**: che cosa si vede ogni 5 m lungo la via, fino a 100 m tra gli edifici; bussola con verde, quiete, scala umana, chiusura, mare, negozi e le direzioni in cui si prosegue, voto 0–100 punto per punto. In mappa i simboli di negozi, servizi, monumenti e uffici comunali in vista, con tooltip e scheda (monumenti e uffici fuori dal voto). Calcolo nel browser.
+- **Vista (isoviste)**: che cosa si vede ogni 5 m lungo la via, fino a 100 m tra gli edifici; bussola con verde, quiete, scala umana, chiusura, mare, negozi e le direzioni in cui si prosegue, voto 0–100 punto per punto. Trascinando il punto su un’altra strada, tutta l’analisi passa a quella via. In mappa i simboli di negozi, servizi, monumenti e uffici comunali in vista, con tooltip e scheda (monumenti e uffici fuori dal voto). Calcolo nel browser.
 - **Accessibilità**: indice di accessibilità universale per via (pendenza, fondo stradale) e priorità pesata per residenti piccoli e anziani e per i luoghi vicini.
 - **Dove arrivo**: si tocca un punto e si colorano le strade raggiungibili a piedi entro un tempo scelto.
 - **Isocrone**: persone entro 5, 10, 15 minuti a piedi da fermate, scuole, pronto soccorso, con e senza pendenza (tempi di Tobler).

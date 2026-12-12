@@ -23,6 +23,35 @@ export function piuVicino(punti, [lon, lat]) {
   return { i, d };
 }
 
+// Il punto delle linee (parti di una via) più vicino a `lonlat`, anche a metà di un tratto, con la distanza in metri.
+export function agganciaLinee(parti, [lon, lat]) {
+  const k = Math.cos(lat * Math.PI / 180);
+  let d = Infinity, lonlat = null;
+  for (const parte of parti) {
+    for (let i = 1; i < parte.length; i++) {
+      const [ax, ay] = parte[i - 1], [bx, by] = parte[i];
+      const vx = (bx - ax) * k, vy = by - ay, l2 = vx * vx + vy * vy;
+      const t = l2 ? Math.max(0, Math.min(1, ((lon - ax) * k * vx + (lat - ay) * vy) / l2)) : 0;
+      const q = [ax + (bx - ax) * t, ay + vy * t];
+      const x = Math.hypot((q[0] - lon) * k, q[1] - lat) * M_GRADO;
+      if (x < d) { d = x; lonlat = q; }
+    }
+  }
+  return { d, lonlat };
+}
+
+// Trascinando il punto: la via tra `candidate` (quelle sotto il dito) nettamente più vicina di quella corrente, o null.
+// Il margine evita di saltare sulla traversa agli incroci o per una sbandata di pochi metri.
+export function altraVia(candidate, lonlat, corrente, margine) {
+  let qui = agganciaLinee(corrente.parti, lonlat).d, scelta = null, d = Infinity;
+  for (const c of candidate) {
+    const x = agganciaLinee(c.parti, lonlat).d;
+    if (c.id === corrente.id) qui = Math.min(qui, x);
+    else if (x < d) { d = x; scelta = c; }
+  }
+  return scelta && d + margine < qui ? scelta : null;
+}
+
 const mercatore = lat => Math.asinh(Math.tan(lat * Math.PI / 180));
 
 // Tela per gli anelli dati: circa un pixel al metro, con il lato lungo limitato. `angoli` nell'ordine voluto da MapLibre.

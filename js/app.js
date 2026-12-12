@@ -20,8 +20,8 @@ import { creaTabRaggio } from './tab_raggio.js?v=36';
 import { creaMappaRaggio } from './mappa_raggio.js?v=12';
 import { creaScheda, righeFondo } from './scheda.js?v=20';
 import { creaSensi } from './sensi_marcia.js?v=3';
-import { creaIsoviste } from './isoviste/mappa.js?v=11';
-import { creaTabVista } from './tab_vista.js?v=11';
+import { creaIsoviste } from './isoviste/mappa.js?v=12';
+import { creaTabVista } from './tab_vista.js?v=12';
 import { creaSceltaRilievo } from './rilievo.js?v=1';
 import { creaPannello } from './pannello.js?v=2';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
@@ -281,7 +281,17 @@ function sondaA(m) {
   } else { imposta('sonda-g', VUOTO); imposta('sonda-gl', VUOTO); }
 }
 
-async function seleziona(id) {
+// Le vie cliccabili sotto il punto trascinato dalle isoviste (riquadro di 24 px), con la geometria intera.
+function vieSotto({ x, y }) {
+  const sotto = map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ['bersaglio'] });
+  return [...new Set(sotto.map(s => s.properties.id))].filter(id => perId.has(id) && feat.has(id)).map(id => {
+    const g = feat.get(id).geometry;
+    return { id, parti: g.type === 'LineString' ? [g.coordinates] : g.coordinates };
+  });
+}
+
+// `resta`: la mappa non si muove (cambio di via trascinando il punto delle isoviste).
+async function seleziona(id, { resta = false } = {}) {
   const v = perId.get(id), f = feat.get(id);
   if (!f) return;
   correnteId = id; S = null;
@@ -302,9 +312,10 @@ async function seleziona(id) {
   const lung = p.d[p.d.length - 1] || 1;
   S = { id, nome, p, P: creaPercorso(parti.slice(0, np), p.pezzi), lung, fin: null, off: 0, fascia: null, da: 0, a: lung };
   if (!p.segmenti.length) return;
-  if (modo3d) { costruisciFascia(0, lung); fitPercorso(); return; }
+  if (modo3d) { costruisciFascia(0, lung); if (!resta) fitPercorso(); return; }
   const b = orientaFascia();
-  if (isoviste?.acceso) { inquadraVia(f); return; }   // senza fascia in vista si inquadra la via
+  if (isoviste?.acceso) { if (!resta) inquadraVia(f); return; }   // senza fascia in vista si inquadra la via
+  if (resta) return;
   const [[x0, y0], [x1, y1]] = S.fascia.limiti();
   map.fitBounds([[x0, y0], [x1, y1]], { padding: margini(), maxZoom: 17, bearing: b });
 }
@@ -581,9 +592,9 @@ async function avvio() {
     map.on('mouseenter', 'aree-ped-fill', () => { if (trascinando === null) map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'aree-ped-fill', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
     map.on('click', 'bersaglio', e => { if (!isoviste?.sopraSimbolo(e.point) && trascinando === null && !mappaPerc?.cattura() && !mappaRag?.cattura()) { if (e.features[0].properties.id === correnteId && isoviste?.sposta(e.lngLat, 40)) return; seleziona(e.features[0].properties.id); sensi?.mostra(e.point, e.lngLat); } });
-    map.on('mouseenter', 'bersaglio', () => { if (trascinando === null) map.getCanvas().style.cursor = 'pointer'; });
-    map.on('mouseleave', 'bersaglio', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
-    isoviste = creaIsoviste(map, { legenda: $('leg-vista'), sotto: 'selezione', onStato: s => tabVista.aggiorna(s), onCambio: on => {
+    map.on('mouseenter', 'bersaglio', () => { if (trascinando === null && !isoviste?.trascina) map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'bersaglio', () => { if (trascinando === null && !isoviste?.trascina) map.getCanvas().style.cursor = ''; });
+    isoviste = creaIsoviste(map, { legenda: $('leg-vista'), sotto: 'selezione', onStato: s => tabVista.aggiorna(s), vieSotto, onCambiaVia: id => seleziona(id, { resta: true }), onCambio: on => {
       $('mostra-isoviste').checked = on;
       mostraFascia();
       // le isoviste sono un'analisi a sé: accenderle apre il loro tab, lasciarlo le spegne

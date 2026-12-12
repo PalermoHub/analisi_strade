@@ -2,7 +2,7 @@
 import { CONFIG, VOCI, NEUTRO, GIUDIZI, CATEGORIE, COLORE_ALONE } from './config.js?v=7';
 import { bussola, spicchi, ICONE, DISEGNI } from './bussola.js?v=8';
 import { poligonoVisto, proiezione } from './geometria.js?v=4';
-import { linea, piuVicino, tela } from './strati.js?v=4';
+import { linea, piuVicino, tela, agganciaLinee, altraVia } from './strati.js?v=5';
 import { creaPercorso, percorsoPuntoA } from '../geo.js';
 import { TIPI_IT, verso, rotta, breve } from './luoghi.js?v=4';
 import { disegnaIcona, COLORI_SERVIZIO } from '../mappa_isocrone.js?v=9';
@@ -17,11 +17,15 @@ const GLIFI = { 0: 'M4 8h16l-1.5 11h-13zM9 8V6a3 3 0 0 1 6 0v2', 1: 'M5 8h11v5a5
 const ROMBO = 'M12 3l9 9-9 9-9-9z', TRIANGOLO = 'M12 4l9 16H3z';
 const POI = ['isv-luoghi', 'isv-segnalati'];
 const FONTI = { turismo: 'Portale del Turismo del Comune di Palermo', petrucci: '«Mappa monumentale di Palermo» di M. Petrucci, non verificata' };
+const MARGINE_VIA = 12;    // m: quanto un'altra via deve essere più vicina per prenderla
+const SOSTA_VIA = 250;     // ms sopra un'altra via prima di calcolarla (attraversandole non si accodano calcoli)
 const fmt = n => Math.round(n).toLocaleString('it-IT');
 
-export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
+export function creaIsoviste(map, { legenda, sotto, onCambio, onStato, vieSotto, onCambiaVia }) {
   let acceso = false, via = null, ris = null, scelto = -1, richiesta = 0, worker = null, trascina = false, messaggio = '';
   const memoria = new Map();   // ultime vie calcolate
+  // trascinamento tra vie: la via chiesta e non ancora arrivata, quella in sosta, l'ultimo punto del dito
+  let chiesta = null, sosta = null, cursore = null, attesa = false, inCalcolo = null;
 
   for (const id of SORGENTI) map.addSource(id, { type: 'geojson', data: VUOTO });
   // le icone delle aperture, disegnate una volta su tela
@@ -108,8 +112,11 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
     el('p', 'Che cosa è in vista', 'isv-tit'), simboli, el('p', 'Passa sopra un simbolo o toccalo per sapere che cos’è. Monumenti e uffici non entrano nel voto.', 'isv-stato'));
   legenda.replaceChildren(el('strong', 'Isoviste'), stato, punto, elenco);
   // lo stesso stato alimenta la legenda e il tab «Vista»
-  const annuncia = () => onStato?.({ acceso, nome: via?.nome, messaggio, lung: ris?.lung, n: ris?.punti.length || 0, i: scelto, punto: ris?.punti[scelto],
-    punti: ris?.punti, profilo: via?.profilo, luoghi: ris?.luoghi, segnalati: ris?.segnalati });
+  const annuncia = () => {
+    const r = attesa ? null : ris;   // in attesa i numeri vecchi non vanno sotto il nome della via nuova
+    onStato?.({ acceso, nome: via?.nome, messaggio, lung: r?.lung, n: r?.punti.length || 0, i: r ? scelto : -1, punto: r?.punti[scelto],
+      punti: r?.punti, profilo: via?.profilo, luoghi: r?.luoghi, segnalati: r?.segnalati });
+  };
   const di = t => { messaggio = t; stato.textContent = t; stato.hidden = !t; annuncia(); };
 
   const visibile = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
@@ -158,10 +165,12 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
     dati('isv-segnalati', C(p.segnalati.map(k => F('Point', ris.segnalati[k].lonlat, { k, icona: ris.segnalati[k].classe, nome: breve(ris.segnalati[k].nome) }))));
   }
 
+  const mettiPunto = coordinates => dati('isv-punto', { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates } });
+
   function scegli(i) {
     scelto = i;
     const p = ris.punti[i];
-    dati('isv-punto', { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: p.lonlat } });
+    mettiPunto(p.lonlat);
     dati('isv-vista', { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [poligonoVisto(p.lonlat, p.d)] } });
     disegnaBussola(p);
     punto.textContent = `${p.voto == null ? 'Voto n.d.' : `Voto ${fmt(p.voto)}/100`} · apertura ${fmt(p.apertura)}% · a ${fmt(p.m)} di ${fmt(ris.lung)} m`;
@@ -179,39 +188,86 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
     for (const id of LAYER) visibile(id, true);
     elenco.hidden = false;
     const P = creaPercorso(via.parti, via.pezzi);
-    scegli(piuVicino(ris.punti, percorsoPuntoA(P, P.lung / 2)).i);
+    // di norma a metà via; arrivando col trascinamento, dove è stato portato il punto
+    scegli(piuVicino(ris.punti, cursore || percorsoPuntoA(P, P.lung / 2)).i);
+    if (!trascina) cursore = null;   // col dito ancora giù serve ancora
   }
 
   function lavoratore() {
     if (worker) return worker;
     worker = new Worker(new URL('./worker.js?v=9', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
-      if (data.id !== richiesta) return;   // risposta di una via lasciata
-      if (data.quota !== undefined) { di(`Calcolo le isoviste… ${fmt(data.quota * 100)}%`); return; }
-      if (data.errore) { di(`Isoviste non disponibili: ${data.errore}`); return; }
-      const P = creaPercorso(via.parti, via.pezzi);
-      ris = { ...data, pezzi: P.pezzi, lung: P.lung };
-      if (!data.mancanti?.length) memoria.set(via.id, ris);   // con dati mancanti si riproverà
-      if (memoria.size > 8) memoria.delete(memoria.keys().next().value);
+      const fatta = inCalcolo;
+      if (!fatta) return;
+      const serve = () => acceso && via && (attesa || !ris);
+      if (data.quota !== undefined) { if (serve() && fatta.id === via.id) di(`Calcolo le isoviste… ${fmt(data.quota * 100)}%`); return; }
+      inCalcolo = null;
+      let r = null;
+      if (!data.errore) {
+        const P = creaPercorso(fatta.parti, fatta.pezzi);
+        r = { ...data, pezzi: P.pezzi, lung: P.lung };
+        if (!data.mancanti?.length) memoria.set(fatta.id, r);   // con dati mancanti si riproverà
+        if (memoria.size > 8) memoria.delete(memoria.keys().next().value);
+      }
+      if (!serve()) return;
+      if (fatta.id !== via.id) { chiedi(); return; }   // nel frattempo si è passati a un'altra via
+      attesa = false;
+      if (!r) { pulisci(); ris = null; di(`Isoviste non disponibili: ${data.errore}`); return; }
+      ris = r;
       disegna();
     };
-    worker.onerror = () => { di('Isoviste non disponibili: il calcolo non si avvia in questo browser.'); worker?.terminate(); worker = null; };
+    worker.onerror = () => { inCalcolo = null; di('Isoviste non disponibili: il calcolo non si avvia in questo browser.'); worker?.terminate(); worker = null; };
     return worker;
   }
 
-  function aggiorna() {
-    pulisci(); ris = null; richiesta++;
+  // Un calcolo alla volta: il worker non si interrompe, le vie attraversate nel frattempo non si accodano.
+  function chiedi() {
+    if (inCalcolo) return;
+    inCalcolo = via;
+    lavoratore().postMessage({ id: 1, parti: via.parti, pezzi: via.pezzi });
+  }
+
+  // `tieni`: cambio di via col punto in mano, il disegno vecchio resta finché non arriva il nuovo.
+  function aggiorna(tieni = false) {
+    const resta = tieni && acceso && !!via && !!ris?.punti.length;
+    if (!resta) { pulisci(); ris = null; }
+    attesa = false;
     if (!acceso) return;
     if (!via) { di('Scegli una via per vedere le isoviste.'); return; }
-    ris = memoria.get(via.id) || null;
-    if (ris) { disegna(); return; }
+    const pronta = memoria.get(via.id);
+    if (pronta) { ris = pronta; disegna(); return; }
+    attesa = resta;
+    if (resta) { chiudiSchede(); punto.hidden = true; mettiPunto(agganciaLinee(via.parti, cursore).lonlat); }
     di('Calcolo le isoviste…');
-    lavoratore().postMessage({ id: richiesta, parti: via.parti, pezzi: via.pezzi });
+    chiedi();
+  }
+
+  // Punto del dito: sulla via calcolata sceglie l'isovista, in attesa di una via nuova muove solo il punto nero.
+  function segui() {
+    const nuova = chiesta || (attesa ? via : null);
+    if (nuova) mettiPunto(agganciaLinee(nuova.parti, cursore).lonlat);
+    else sposta({ lng: cursore[0], lat: cursore[1] });
+  }
+
+  const annullaSosta = () => { clearTimeout(sosta?.t); sosta = null; };
+  function cambiaVia() {
+    if (!sosta) return;
+    chiesta = sosta.via; annullaSosta(); segui();
+    onCambiaVia(chiesta.id);
+  }
+  function cercaVia(schermo) {
+    const base = chiesta || via;
+    if (!base || !vieSotto) return;
+    const nuova = altraVia(vieSotto(schermo), cursore, base, MARGINE_VIA);
+    if (!nuova) { annullaSosta(); return; }
+    if (sosta?.via.id === nuova.id) return;
+    annullaSosta();
+    sosta = { via: nuova, t: setTimeout(cambiaVia, SOSTA_VIA) };
   }
 
   // Punto della via più vicino a `lngLat`; con `entro` (m) solo se il tocco è abbastanza vicino.
   function sposta(lngLat, entro = Infinity) {
-    if (!acceso || !ris?.punti.length) return false;
+    if (!acceso || attesa || !ris?.punti.length) return false;
     const { i, d } = piuVicino(ris.punti, [lngLat.lng, lngLat.lat]);
     if (d > entro) return false;
     if (i !== scelto) scegli(i);
@@ -220,8 +276,17 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
 
   const sopraSimbolo = punto => acceso && map.queryRenderedFeatures(punto, { layers: POI }).length > 0;
   const inizia = e => { if (!acceso || sopraSimbolo(e.point)) return; e.preventDefault(); trascina = true; map.dragPan.disable(); map.getCanvas().style.cursor = 'grabbing'; };
-  const muovi = e => { if (trascina) sposta(e.lngLat); };
-  const fine = () => { if (!trascina) return; trascina = false; map.dragPan.enable(); map.getCanvas().style.cursor = ''; };
+  const muovi = e => {
+    if (!trascina) return;
+    cursore = [e.lngLat.lng, e.lngLat.lat];
+    cercaVia(e.point);
+    segui();
+  };
+  const fine = () => {
+    if (!trascina) return;
+    cambiaVia();   // rilascio sopra un'altra via: non si aspetta la sosta
+    trascina = false; map.dragPan.enable(); map.getCanvas().style.cursor = '';
+  };
   // col mouse si trascina da tutta la bussola; col dito solo dal punto, con un dito: il resto sposta e ingrandisce la mappa
   map.on('mousedown', 'isv-punto', inizia); map.on('mousedown', 'isv-bussola', inizia);
   map.on('touchstart', 'isv-presa', e => { if (e.points.length === 1) inizia(e); });
@@ -288,13 +353,17 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
     sopraSimbolo,
     // via = { id, parti, pezzi, profilo? } oppure null. La stessa via non si ricalcola e il punto scelto resta.
     via(v) {
+      const daTrascinamento = !!v && chiesta?.id === v.id;
+      chiesta = null;
       if (v && via && v.id === via.id) return;
-      via = v; aggiorna();
+      if (!daTrascinamento) { cursore = null; annullaSosta(); }
+      via = v; aggiorna(daTrascinamento);
     },
     imposta(on) {
       if (on === acceso) return;
       acceso = on;
-      if (!on) { for (const id of LAYER) visibile(id, false); nome?.remove(); }
+      chiesta = cursore = null; annullaSosta();
+      if (!on) { for (const id of LAYER) visibile(id, false); }
       aggiorna();
       annuncia();
       legenda.hidden = !on;
@@ -302,7 +371,7 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
     },
     sposta,
     vai(i) {
-      if (!ris?.punti[i] || i === scelto) return;
+      if (attesa || !ris?.punti[i] || i === scelto) return;
       scegli(i);
       const c = ris.punti[i].lonlat;
       if (!map.getBounds().contains(c)) map.easeTo({ center: c, duration: 300 });   // il punto scelto dal pannello resta a vista
