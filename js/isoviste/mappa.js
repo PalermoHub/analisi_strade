@@ -1,10 +1,10 @@
 // Isoviste in mappa: alone dell'area vista lungo la via, linea per apertura, punto trascinabile con la sua isovista.
-import { CONFIG, VOCI, NEUTRO, GIUDIZI, CATEGORIE, COLORE_ALONE } from './config.js?v=6';
-import { bussola, spicchi, ICONE, DISEGNI } from './bussola.js?v=7';
+import { CONFIG, VOCI, NEUTRO, GIUDIZI, CATEGORIE, COLORE_ALONE } from './config.js?v=7';
+import { bussola, spicchi, ICONE, DISEGNI } from './bussola.js?v=8';
 import { poligonoVisto, proiezione } from './geometria.js?v=4';
 import { linea, piuVicino, tela } from './strati.js?v=4';
 import { creaPercorso, percorsoPuntoA } from '../geo.js';
-import { TIPI_IT, verso, rotta, breve } from './luoghi.js?v=3';
+import { TIPI_IT, verso, rotta, breve } from './luoghi.js?v=4';
 import { disegnaIcona, COLORI_SERVIZIO } from '../mappa_isocrone.js?v=9';
 
 const FOTO = 'https://palermodigitaltwin.opendatasicilia.it/dati/monumenti/';
@@ -184,7 +184,7 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
 
   function lavoratore() {
     if (worker) return worker;
-    worker = new Worker(new URL('./worker.js?v=8', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./worker.js?v=9', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.id !== richiesta) return;   // risposta di una via lasciata
       if (data.quota !== undefined) { di(`Calcolo le isoviste… ${fmt(data.quota * 100)}%`); return; }

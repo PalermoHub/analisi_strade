@@ -1,6 +1,6 @@
 // Che cos'è ciò che si vede: tipi in italiano, direzione, civico più vicino, monumenti e uffici in vista. Funzioni pure.
 import { inAnelli, sopraITetti } from './geometria.js?v=4';
-import { SOGLIE } from './config.js?v=6';
+import { SOGLIE } from './config.js?v=7';
 
 const RAD = Math.PI / 180;
 

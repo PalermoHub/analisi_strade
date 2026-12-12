@@ -25,7 +25,7 @@ export const VOCI = [
   { id: 'quiete', nome: 'Quiete', peso: 25, colore: '#6f8ff0' },
   { id: 'scala', nome: 'Scala umana', peso: 15, colore: '#f2b632' },
   { id: 'chiusura', nome: 'Chiusura tra edifici', peso: 10, colore: '#b0479f' },
-  { id: 'acqua', nome: 'Vista acqua', peso: 5, colore: '#2bb0c9' },
+  { id: 'acqua', nome: 'Vista mare', peso: 5, colore: '#2bb0c9' },
   { id: 'psico', nome: 'Esperienza psico-sociale', peso: 0, colore: '#e777a8' },   // nessun metodo: sempre n.d.
   { id: 'negozi', nome: 'Negozi e servizi', peso: 25, colore: '#f08a3c' },
 ];

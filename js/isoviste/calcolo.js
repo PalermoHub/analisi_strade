@@ -1,14 +1,20 @@
 // Isoviste di una via: campiona, legge gli edifici attorno, calcola punto per punto. Il lettore dei tile arriva da fuori.
 import { proiezione, creaIndice, dentroEdificio, isovista, campiona, inPoligoni } from './geometria.js?v=4';
-import { SOGLIE, HW_PEDONE, HW_AUTO } from './config.js?v=6';
-import { vociPunto } from './voci.js?v=5';
-import { uscite } from './bussola.js?v=7';
-import { trattoVicino, alberiLungo, toccaVerde, luoghiVisibili, categorie } from './attorno.js?v=5';
-import { segnalatiDa, segnalatiInVista, civicoVicino } from './luoghi.js?v=3';
-import { tileAttorno } from './tile.js?v=2';
+import { SOGLIE, HW_PEDONE, HW_AUTO } from './config.js?v=7';
+import { vociPunto } from './voci.js?v=7';
+import { uscite } from './bussola.js?v=8';
+import { trattoVicino, alberiLungo, toccaVerde, luoghiVisibili, categorie } from './attorno.js?v=6';
+import { segnalatiDa, segnalatiInVista, civicoVicino } from './luoghi.js?v=4';
+import { tileAttorno } from './tile.js?v=3';
 
 const titolo = t => t.toLowerCase().replace(/(^|[\s'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 const tipoStrada = hw => (HW_PEDONE.includes(hw) ? 'pedone' : HW_AUTO.includes(hw) ? 'auto' : null);
+
+// Vie che la delibera di Giunta del 06/02/2026 rende pedonali ma che Walkably (OpenStreetMap) dà ancora carrabili.
+// Stesso elenco e stesso riquadro di scripts/build_dati.py (PEDONALI_DELIBERA, BBOX_CENTRO), più il Vicolo Sant'Andrea col nome OSM.
+export const PEDONALIZZATE = new Set(['Via Seminario Italo Albanese', 'Via Candelai', 'Via Venezia', 'Via Cassari', 'Vicolo San Carlo', 'Via Argenteria Nuova', 'Piazza Santi Quaranta Martiri alla Guilla', 'Piazza Rivoluzione', 'Discesa Vicerè Caracciolo', 'Piazza Ballarò', 'Via Giovanni Naso', 'Via Colleggio di Maria al Carmine', 'Via Divisi', "Via Maestri d'Acqua", 'Vicolo Mezzojuso', "Via Sant'Agostino", 'Vicolo mirabella', 'Via Coltellieri', 'Vicolo della Rosa Bianca', 'Piazza Caracciolo', 'Via Pannieri', 'Vicolo Mezzani', 'Via dei Frangiai', 'Piazzetta Garraffo', 'Cortile Sant Andrea']);
+const nelCentro = ([lon, lat]) => lon >= 13.350 && lon <= 13.380 && lat >= 38.105 && lat <= 38.125;
+export const pedonalizza = strade => strade.map(s => (PEDONALIZZATE.has(s.name) && HW_AUTO.includes(s.hw) && nelCentro(s.linea[0]) ? { ...s, hw: 'pedestrian' } : s));
 
 // `comune` = geometrie GeoJSON dove gli edifici sono noti: fuori di lì il punto non si calcola (sembrerebbe tutto aperto).
 // `attorno` = {osm, luoghi, leggiStrade, …}; quel che manca lascia «n.d.» le voci che ne dipendono.
@@ -38,7 +44,7 @@ export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, 
   // la quota di un edificio si legge al centro del riquadro: uno spigolo può stare metri più su o più giù
   const centro = a => [0, 1].map(k => (Math.min(...a.map(v => v[k])) + Math.max(...a.map(v => v[k]))) / 2);
   const indice = creaIndice(edifici.map(e => ({ h: e.h, z: suolo(centro(e.anelli[0])), anelli: e.anelli.map(a => a.map(pr.xy)) })));
-  const indiceStrade = strade?.length ? creaIndice(strade.map(s => ({ ...s, anelli: [s.linea.map(pr.xy)] }))) : null;
+  const indiceStrade = strade?.length ? creaIndice(pedonalizza(strade).map(s => ({ ...s, anelli: [s.linea.map(pr.xy)] }))) : null;
   const elencoLuoghi = luoghi ? categorie(luoghi.bisogni) : null;
   const indiceLuoghi = elencoLuoghi && creaIndice(elencoLuoghi.map((l, i) => { const q = pr.xy(l.lonlat); return { anelli: [[q]], xy: q, cat: l.cat, i }; }));
   const alberi = osm && osm.alberi.map(a => pr.xy(a));

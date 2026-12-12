@@ -39,7 +39,7 @@ const edificio = (tipo, p, geometria) => {
   return [{ anelli: geometria(), h: h > 0 ? h : null }];   // altezza 0 = dato mancante
 };
 const numero = v => (v === undefined || v === null || v === '' ? null : Number(v));
-export const strada = (tipo, p, geometria) => (tipo === 2 ? geometria().map(linea => ({ linea, q: numero(p.q), bz: numero(p.bz), hw: p.hw || null })) : []);
+export const strada = (tipo, p, geometria) => (tipo === 2 ? geometria().map(linea => ({ linea, q: numero(p.q), bz: numero(p.bz), hw: p.hw || null, name: p.name || null })) : []);
 
 // Lettore con cache: (x, y) → elementi. Un tile assente è vuoto; un errore di rete resta un errore.
 export function creaLettore(sorgente, { zoom, strato, trasforma = edificio }) {

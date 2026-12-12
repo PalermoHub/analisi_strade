@@ -1,5 +1,5 @@
 // Quota del suolo dai tile del terreno (PNG Terrarium, DTM) già usati dall'app per il rilievo.
-import { tileAttorno } from './tile.js?v=2';
+import { tileAttorno } from './tile.js?v=3';
 
 const LATO = 256;
 

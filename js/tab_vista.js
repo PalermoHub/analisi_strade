@@ -1,8 +1,8 @@
 // Tab «Vista»: la bussola dell'esposizione. Riceve lo stato dal modulo mappa (un solo calcolo, una sola geometria).
 import { sigla } from './isoviste/strati.js?v=4';
-import { CONFIG, VOCI, NEUTRO } from './isoviste/config.js?v=6';
-import { bussola, spicchi, ICONE, DISEGNI } from './isoviste/bussola.js?v=7';
-import { giudizio, frasi } from './isoviste/voci.js?v=6';
+import { CONFIG, VOCI, NEUTRO } from './isoviste/config.js?v=7';
+import { bussola, spicchi, ICONE, DISEGNI } from './isoviste/bussola.js?v=8';
+import { giudizio, frasi } from './isoviste/voci.js?v=7';
 import { quotaA, salitaDiscesa } from './profilo.js';
 import { territorioDi } from './territorio.js';
 
