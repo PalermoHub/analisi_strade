@@ -9,6 +9,8 @@
 !js/*.js
 !js/vendor/
 !js/vendor/*.js
+!js/isoviste/
+!js/isoviste/*.js
 !img/
 !img/opendatasicilia.png
 !img/social-card.jpg
