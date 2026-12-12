@@ -20,9 +20,12 @@ import { creaTabRaggio } from './tab_raggio.js?v=35';
 import { creaMappaRaggio } from './mappa_raggio.js?v=12';
 import { creaScheda, righeFondo } from './scheda.js?v=20';
 import { creaSensi } from './sensi_marcia.js?v=3';
+import { creaIsoviste } from './isoviste/mappa.js?v=7';
+import { creaTabVista } from './tab_vista.js?v=6';
+import { creaSceltaRilievo } from './rilievo.js?v=1';
 import { creaPannello } from './pannello.js?v=2';
 import { creaCivici, leggiCivici, trovaCivici, separaCivico } from './civici.js';
-import { linkCondivisione, statoDaIndirizzo, vista as vistaDa, TAB } from './condividi.js?v=4';
+import { linkCondivisione, statoDaIndirizzo, vista as vistaDa, TAB } from './condividi.js?v=5';
 
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 0) => n.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -35,8 +38,9 @@ const VUOTO = { type: 'FeatureCollection', features: [] };
 const FC = f => ({ type: 'FeatureCollection', features: f });
 const classe = p => (p <= 5 ? 'agevole' : p <= 8 ? 'impegnativa' : p <= 12 ? 'difficile' : 'non accessibile');
 
-let daEvidenziare = null, resDati = null, accDati = null, isoDati = null, incDati = null, tabAcc, tabIso, tabInc, tabPerc, tabRag, mappaIso, mappaPerc, mappaRag, filtri, ricerca, scheda, pannello, misura, territoriDati = null, territoriGeo = null, modo3d = false, satellite = false, rilievoOn = true, areeOn = false, areeDati = null, sensiDati = null, sensi = null, esagerazione = 5, vie = [], perId = new Map(), feat = new Map(), map, S = null, trascinando = null, correnteId = null;
+let daEvidenziare = null, resDati = null, accDati = null, isoDati = null, incDati = null, tabAcc, tabIso, tabInc, tabPerc, tabRag, mappaIso, mappaPerc, mappaRag, filtri, ricerca, scheda, pannello, misura, territoriDati = null, territoriGeo = null, modo3d = false, satellite = false, isoviste = null, tabVista, areeOn = false, areeDati = null, sensiDati = null, sensi = null, esagerazione = 5, vie = [], perId = new Map(), feat = new Map(), map, S = null, trascinando = null, correnteId = null;
 iniziaTema();
+const rilievo = creaSceltaRilievo();   // acceso di default solo in «Scheda», negli altri tab su richiesta
 
 function imposta(nome, dati) { map.getSource(nome).setData(dati); }
 
@@ -163,15 +167,23 @@ function attivaSatellite(on) {
   map.setLayoutProperty('satellite', 'visibility', on ? 'visible' : 'none');
   aggiornaRilievo();
 }
-// Il rilievo colorato (DTM con ombre) si vede solo se acceso dall'interruttore in legenda e se non c'è l'ortofoto sotto.
+// Il rilievo colorato (DTM con ombre) si vede se acceso per il tab aperto (vedi rilievo.js) e se non c'è l'ortofoto sotto.
 function aggiornaRilievo() {
-  if (map.getLayer('dem')) map.setLayoutProperty('dem', 'visibility', rilievoOn && !satellite ? 'visible' : 'none');
+  const on = rilievo.acceso(tabAttiva());
+  $('brilievo')?.setAttribute('aria-pressed', String(on));
+  if (map?.getLayer('dem')) map.setLayoutProperty('dem', 'visibility', on && !satellite ? 'visible' : 'none');
 }
 function attivaRilievoColorato(on) {
-  rilievoOn = on;
-  $('brilievo').setAttribute('aria-pressed', String(on));
+  rilievo.imposta(tabAttiva(), on);
   aggiornaRilievo();
 }
+// La fascia del profilo (e le sue maniglie) lascia il posto alle isoviste; in 3D la fascia è già spenta e le maniglie stanno sulla via.
+function mostraFascia() {
+  const isv = !!isoviste?.acceso;
+  for (const id of LAYER_FASCIA) map.setLayoutProperty(id, 'visibility', modo3d || isv ? 'none' : 'visible');
+  map.setLayoutProperty('maniglie', 'visibility', !modo3d && isv ? 'none' : 'visible');
+}
+function attivaIsoviste(on) { isoviste?.imposta(on); }
 // Aree pedonali e piazze (poligoni OSM): sotto le strade; il pulsante in barra le accende e spegne.
 const LAYER_AREE = ['aree-ped-fill', 'aree-ped-linea', 'aree-ped-et'];
 function attivaAree(on) {
@@ -221,7 +233,7 @@ let popupArea = null;
 function attiva3D(on) {
   modo3d = on;
   $('b3d').setAttribute('aria-pressed', String(on)); 
-  for (const id of LAYER_FASCIA) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
+  mostraFascia();
   map.setLayoutProperty('tenda', 'visibility', on ? 'visible' : 'none');
   map.setLayoutProperty('tenda-et', 'visibility', on ? 'visible' : 'none');
   if (on) {
@@ -276,27 +288,36 @@ async function seleziona(id) {
   map.setFilter('selezione', ['==', ['get', 'id'], id]);
   const nome = v?.nome || v?.nome_odonimo || (f.properties.categoria === 'sentiero' ? 'Sentiero senza nome' : 'Strada senza nome');
   for (const n of [...FONTI_FASCIA, 'maniglie', 'tratto', 'sonda', 'tenda', 'tenda-et']) imposta(n, VUOTO);
+  const g = f.geometry, parti = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
+  const np = f.properties.np ?? parti.length;                 // le prime np parti formano il grafico, le altre sono solo disegnate
+  if (!v) isoviste?.via(null);
   if (!v) { scheda.vuota('Tratto troppo corto per mostrare una scheda.'); return; }
   scheda.vuota('Carico la scheda…');
   let p;
   try { p = await (await fetch(`data/profili/${id}.json`)).json(); }
-  catch { scheda.mostra({ v, p: null, territorio: territoriDati.vie[id], acc: schedaVia(accDati, id), inc: incidentiVia(incDati, id) }); return; }
+  catch { isoviste?.via({ id, nome, parti: parti.slice(0, np), pezzi: null }); scheda.mostra({ v, p: null, territorio: territoriDati.vie[id], acc: schedaVia(accDati, id), inc: incidentiVia(incDati, id) }); return; }
   if (correnteId !== id) return;
-  const g = f.geometry, parti = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
-  const np = f.properties.np ?? parti.length;                 // le prime np parti formano il grafico, le altre sono solo disegnate
+  isoviste?.via({ id, nome, parti: parti.slice(0, np), pezzi: p.pezzi });
   scheda.mostra({ v, p, ind: indicatoriVia(p, parti.slice(0, np)), cicl: ciclabilita(p), barr: barrierePendenza(p), acc: schedaVia(accDati, id), inc: incidentiVia(incDati, id), territorio: territoriDati.vie[id], ambito: () => (S ? ambito() : [0, 1]) });
   const lung = p.d[p.d.length - 1] || 1;
   S = { id, nome, p, P: creaPercorso(parti.slice(0, np), p.pezzi), lung, fin: null, off: 0, fascia: null, da: 0, a: lung };
   if (!p.segmenti.length) return;
   if (modo3d) { costruisciFascia(0, lung); fitPercorso(); return; }
   const b = orientaFascia();
+  if (isoviste?.acceso) { inquadraVia(f); return; }   // senza fascia in vista si inquadra la via
   const [[x0, y0], [x1, y1]] = S.fascia.limiti();
   map.fitBounds([[x0, y0], [x1, y1]], { padding: margini(), maxZoom: 17, bearing: b });
+}
+function inquadraVia(f) {
+  const b = new maplibregl.LngLatBounds();
+  tuttiPunti(f.geometry).forEach(c => b.extend(c));
+  map.fitBounds(b, { padding: margini(), maxZoom: 17, bearing: map.getBearing() });
 }
 
 // Reset della ricerca: toglie la via scelta, il profilo, il civico e svuota la scheda.
 function azzeraSelezione() {
   correnteId = null; S = null;
+  isoviste?.via(null);
   popupCivico?.remove(); popupCivico = null;
   if (map?.getLayer('selezione')) map.setFilter('selezione', ['==', ['get', 'id'], '']);
   for (const n of [...FONTI_FASCIA, 'maniglie', 'tratto', 'sonda', 'tenda', 'tenda-et']) imposta(n, VUOTO);
@@ -424,7 +445,8 @@ async function avvio() {
     onMappa: ids => { if (map?.getLayer('pericolose')) { map.setFilter('pericolose', ['in', ['get', 'id'], ['literal', ids || []]]); map.setLayoutProperty('pericolose', 'visibility', ids ? 'visible' : 'none'); } else daEvidenziare = ids; } });
   tabPerc = creaTabPercorso($('tp-percorso'), { onMappa: o => mappaPerc?.imposta(o), onSonda: p => mappaPerc?.sonda(p), onAttesa: b => mappaPerc?.inAttesa(b), onAdatta: l => saltaAdatta ? (saltaAdatta = false) : mappaPerc?.adatta(l, () => ({ ...margini(), left: innerWidth > 640 ? 340 : 70 })) });   // a sinistra c'è la legenda: il percorso non ci finisce sotto
   tabRag = creaTabRaggio($('tp-raggio'), { tabella: $('rag-tabella'), infoVia: id => { const v = perId.get(id); if (!v) return null; const f = righeFondo(v, TIPI, fmt).righe; return { nome: v.nome, categoria: v.categoria, tipo: f[0][1], fondo: [f[1][1], f[2][1]].filter(x => x !== 'non rilevata').join(' · ') || 'non rilevato' }; }, onElenco: c => { const bt = $('b-tabella'); if (bt) bt.hidden = !c; map?.resize?.(); }, territori: () => geo.features, iniziale: iniziale?.rag && { lon: iniziale.rag.c?.[0], lat: iniziale.rag.c?.[1], budget: iniziale.rag.t ?? 15, v: iniziale.rag.v ?? 1.4, scale: iniziale.rag.s !== 0, profilo: iniziale.rag.p ?? 'medio', ar: iniziale.rag.ar === 1 }, onColori: c => mappaRag?.colori(c), onRilascia: (x, y) => { const r = map.getCanvas().getBoundingClientRect(), t = document.elementFromPoint(x, y); if (t === map.getCanvas() || t?.closest('.maplibregl-marker')) tabRag.clic(map.unproject([x - r.left, y - r.top])); }, onMappa: o => mappaRag?.imposta(o), onAttesa: b => mappaRag?.inAttesa(b), onAdatta: fc => { if (saltaAdatta) { saltaAdatta = false; return; } const b = new maplibregl.LngLatBounds(); fc.features.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c))); map.fitBounds(b, { padding: { ...margini(), left: innerWidth > 640 ? 340 : 70 }, maxZoom: 17 }); } });
-  misura = creaMisura('', { onApri: () => pannello.imposta(true), onTab: id => { if (id === 'accessibilita') tabAcc.mostra(); if (id === 'incidenti') tabInc.mostra(); else tabInc.nascondi(); if (id === 'isocrone') tabIso.mostra(); else { tabIso.nascondi(); mappaIso?.nascondi(); } if (id === 'percorso') { mappaPerc?.mostra(); tabPerc.mostra(); } else { tabPerc.nascondi(); mappaPerc?.nascondi(); } if (id === 'raggio') { mappaRag?.mostra(); tabRag.mostra(); } else { tabRag.nascondi(); mappaRag?.nascondi(); } } });
+  tabVista = creaTabVista($('tp-vista'), { onPunto: i => isoviste?.vai(i) });
+  misura = creaMisura('', { onApri: () => pannello.imposta(true), onTab: id => { aggiornaRilievo(); attivaIsoviste(id === 'vista'); if (id === 'accessibilita') tabAcc.mostra(); if (id === 'incidenti') tabInc.mostra(); else tabInc.nascondi(); if (id === 'isocrone') tabIso.mostra(); else { tabIso.nascondi(); mappaIso?.nascondi(); } if (id === 'percorso') { mappaPerc?.mostra(); tabPerc.mostra(); } else { tabPerc.nascondi(); mappaPerc?.nascondi(); } if (id === 'raggio') { mappaRag?.mostra(); tabRag.mostra(); } else { tabRag.nascondi(); mappaRag?.nascondi(); } } });
   map = new maplibregl.Map({
     container: 'mappa', hash: !iniziale?.c, ...(iniziale?.c ? { center: iniziale.c, zoom: iniziale.z ?? 14, bearing: iniziale.b ?? 0, pitch: iniziale.p ?? 0 } : { bounds: VISTA_BASE.bbox, fitBoundsOptions: { padding: paddingHome() } }), maxBounds: LIMITE, maxZoom: 19, attributionControl: { compact: true },
     style: 'https://tiles.openfreemap.org/styles/positron',
@@ -458,6 +480,11 @@ async function avvio() {
   logo.href = 'https://opendatasicilia.it/'; logo.target = '_blank'; logo.rel = 'noopener'; logo.title = 'OpenDataSicilia';
   logo.innerHTML = '<img src="img/opendatasicilia.png" alt="OpenDataSicilia" height="80">';
   map.addControl({ onAdd: () => logo, onRemove: () => logo.remove() }, 'bottom-right');
+  // La barra strumenti (in alto) finisce dove comincia il gruppo in basso a destra: logo, scala e crediti restano liberi.
+  const altoDx = map.getContainer().querySelector('.maplibregl-ctrl-top-right'), bassoDx = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right');
+  const limiteBarra = () => { altoDx.style.bottom = `${map.getContainer().clientHeight - bassoDx.offsetTop}px`; };
+  const osservaBarra = new ResizeObserver(limiteBarra);
+  for (const e of [map.getContainer(), bassoDx]) osservaBarra.observe(e);
   map.on('mousemove', e => { posMouse.textContent = `Lat ${e.lngLat.lat.toFixed(5)} · Lon ${e.lngLat.lng.toFixed(5)}`; });
   map.on('mouseout', () => { posMouse.textContent = 'Lat — · Lon —'; });
   map.on('load', async () => {
@@ -553,9 +580,17 @@ async function avvio() {
     });
     map.on('mouseenter', 'aree-ped-fill', () => { if (trascinando === null) map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'aree-ped-fill', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
-    map.on('click', 'bersaglio', e => { if (trascinando === null && !mappaPerc?.cattura() && !mappaRag?.cattura()) { seleziona(e.features[0].properties.id); sensi?.mostra(e.point, e.lngLat); } });
+    map.on('click', 'bersaglio', e => { if (trascinando === null && !mappaPerc?.cattura() && !mappaRag?.cattura()) { if (e.features[0].properties.id === correnteId && isoviste?.sposta(e.lngLat, 40)) return; seleziona(e.features[0].properties.id); sensi?.mostra(e.point, e.lngLat); } });
     map.on('mouseenter', 'bersaglio', () => { if (trascinando === null) map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'bersaglio', () => { if (trascinando === null) map.getCanvas().style.cursor = ''; });
+    isoviste = creaIsoviste(map, { legenda: $('leg-vista'), sotto: 'selezione', onStato: s => tabVista.aggiorna(s), onCambio: on => {
+      $('mostra-isoviste').checked = on;
+      mostraFascia();
+      // le isoviste sono un'analisi a sé: accenderle apre il loro tab, lasciarlo le spegne
+      if (on && tabAttiva() !== 'vista') { if (!matchMedia('(max-width:640px)').matches) pannello.imposta(true); misura.tab('vista'); }
+      else if (!on && tabAttiva() === 'vista') misura.tab('scheda');
+    } });
+    if (tabAttiva() === 'vista') attivaIsoviste(true);      // tab aperto prima della fine del caricamento della mappa
     mappaIso = creaMappaIsocrone(map, { prima, davanti: 'f-pannello' });
     mappaPerc = creaMappaPercorso(map, { davanti: 'f-pannello', onClick: ll => tabPerc.clic(ll) });
     mappaRag = creaMappaRaggio(map, { descrivi: (k, ll) => tabRag.descrivi(k, ll), davanti: 'f-pannello', onClick: ll => tabRag.clic(ll), onSposta: (ll, fin) => tabRag.sposta(ll, fin) });
@@ -568,6 +603,7 @@ async function avvio() {
     lz.addEventListener('change', () => { liveZoom = lz.checked; try { localStorage.setItem(CHIAVE_LIVE_ZOOM, liveZoom ? '1' : '0'); } catch { /* storage bloccato: vale la sessione */ } });
     $('mostra-aree').addEventListener('change', e => attivaAree(e.target.checked));
     $('mostra-sensi').addEventListener('change', e => attivaSensi(e.target.checked));
+    $('mostra-isoviste').addEventListener('change', e => attivaIsoviste(e.target.checked));
     $('mostra-verso').addEventListener('change', e => attivaVerso(e.target.checked));
     if (!sensiDati) { $('sensi-l').hidden = true; $('bsensi').hidden = true; $('verso-l').hidden = true; }
     creaCivici(map, { casella: $('mostra-civici'), prima: 'f-pannello' });  // i civici stanno sotto la fascia, che resta leggibile
@@ -596,7 +632,7 @@ function raccogliStato() {
   if (correnteId) st.via = correnteId;
   if (modo3d) { st.d3 = 1; st.es = esagerazione; if (S) st.tr = [Math.round(S.da), Math.round(S.a)]; }
   if (satellite) st.sat = 1;
-  if (!rilievoOn) st.ril = 0;
+  const ril = rilievo.perLink(tabAttiva()); if (ril !== undefined) st.ril = ril;
   if (areeOn) st.ar = 1;
   if (sensi?.acceso) st.sm = 1;
   if (versoAcceso) st.vs = 1;
@@ -613,7 +649,6 @@ function raccogliStato() {
 async function applicaStato(st) {
   saltaAdatta = true; setTimeout(() => { saltaAdatta = false; }, 8000);   // il tab Raggio/Percorso non deve riadattare la mappa
   if (st.sat) attivaSatellite(true);
-  if (st.ril === 0) attivaRilievoColorato(false);
   if (st.ar) attivaAree(true);
   if (st.sm) attivaSensi(true);
   if (st.vs) attivaVerso(true);
@@ -635,6 +670,7 @@ async function applicaStato(st) {
     if (tab !== 'percorso') tabelle[tab].imposta(dati);
   }
   misura.tab(tab);
+  if (st.ril !== undefined) attivaRilievoColorato(!!st.ril);   // vale per il tab del link
   if (tab === 'percorso' && st.per) { await tabPerc.mostra(); await tabPerc.imposta(st.per); }
   if (st.c) map.jumpTo({ center: st.c, zoom: st.z ?? map.getZoom(), bearing: st.b ?? 0, pitch: st.p ?? 0 });
 }
@@ -684,6 +720,7 @@ function creaBarraMappa(mappa, home, info) {
     sat: '<path d="M13 7L9 3 5 7l4 4M17 11l4 4-4 4-4-4M8 12l4 4 6-6-4-4zM16 8l3-3M9 21a6 6 0 0 0-6-6"/>',
     aree: '<path d="M3 8l9-5 9 5v8l-9 5-9-5zM8 12h8"/>',
     sensi: '<path d="M4 12h14M13 6l6 6-6 6"/>',
+    analisi: '<path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6"/>',
     rilievo: '<path d="M2 20l6-11 4 6 3-4 7 9zM8 9l2 3"/>',
     cubo: '<path d="M12 2l9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12L3 7"/>',
     bussola: '<g class="ago"><path d="M12 2.5l6.5 18-6.5-4.5-6.5 4.5z" fill="currentColor"/></g>',
@@ -765,7 +802,7 @@ function creaBarraMappa(mappa, home, info) {
   figli.className = 'bm-figli'; figli.id = 'bm-figli'; figli.hidden = true;
   figli.append(
     figlio('sat', 'Satellite', () => attivaSatellite(!satellite), 'bsat', 'false'),
-    figlio('rilievo', 'Rilievo colorato', () => attivaRilievoColorato(!rilievoOn), 'brilievo', 'true'),
+    figlio('rilievo', 'Rilievo colorato', () => attivaRilievoColorato(!rilievo.acceso(tabAttiva())), 'brilievo', String(rilievo.acceso(tabAttiva()))),
     figlio('aree', 'Aree pedonali', () => attivaAree(!areeOn), 'baree', 'false'),
     figlio('sensi', 'Sensi di marcia', () => attivaSensi(!sensi?.acceso), 'bsensi', 'false'),
     figlio('cubo', 'Vista 3D', () => attiva3D(!modo3d), 'b3d', 'false'));
@@ -782,6 +819,44 @@ function creaBarraMappa(mappa, home, info) {
   };
   new MutationObserver(contaAttivi).observe(figli, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] }); contaAttivi();
   const livelli = sezione('Livelli', [madre, figli], 'bm-liv');
+  // «Analisi»: le schede del pannello destro annidate, con le stesse etichette e icone dei tab.
+  const area = $('area'), linguetta = $('linguetta');
+  const schede = [...document.querySelectorAll('.dx-testa [role=tab]')];
+  const figliAn = document.createElement('div');
+  figliAn.className = 'bm-figli'; figliAn.id = 'bm-figli-an'; figliAn.hidden = true;
+  const vociTab = schede.map(t => {
+    const bt = document.createElement('button'), nome = t.id === 'tab-vista' ? 'Isoviste' : t.textContent.trim();   // nella barra l'analisi si chiama come il suo livello
+    bt.type = 'button'; bt.className = 'bm-voce bm-figlio bm-scheda'; bt.dataset.tip = nome; bt.setAttribute('title', '');
+    bt.setAttribute('aria-label', nome); bt.setAttribute('aria-pressed', 'false');
+    bt.append(t.querySelector('svg').cloneNode(true), Object.assign(document.createElement('span'), { className: 'bm-et', textContent: nome }));
+    bt.addEventListener('click', () => {
+      const aperto = area.classList.contains('dx-aperto');
+      if (aperto && t.getAttribute('aria-selected') === 'true') { linguetta.click(); return; }   // stessa voce: chiude il pannello
+      if (!aperto) linguetta.click();
+      t.click();
+    });
+    return bt;
+  });
+  figliAn.append(...vociTab);
+  const madreAn = voce('analisi', 'Analisi', () => {
+    if (!matchMedia('(max-width:640px)').matches && !el.classList.contains('esteso')) { imposta(true); figliAn.hidden = false; }
+    else figliAn.hidden = !figliAn.hidden;
+    madreAn.setAttribute('aria-expanded', String(!figliAn.hidden));
+    if (!figliAn.hidden) chiudiGruppo(madre, figli);   // un gruppo aperto per volta: la barra non esce dallo schermo
+  }, { id: 'banalisi', cl: 'bm-madre' });
+  const chiudiGruppo = (m, f) => { f.hidden = true; m.setAttribute('aria-expanded', 'false'); };
+  madreAn.setAttribute('aria-expanded', 'false'); madreAn.setAttribute('aria-controls', 'bm-figli-an');
+  madreAn.insertAdjacentHTML('beforeend', '<svg class="bm-fr" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>');
+  madre.addEventListener('click', () => { if (!figli.hidden) chiudiGruppo(madreAn, figliAn); });
+  const segnaScheda = () => {
+    const aperto = area.classList.contains('dx-aperto');
+    schede.forEach((t, i) => vociTab[i].setAttribute('aria-pressed', String(aperto && t.getAttribute('aria-selected') === 'true')));
+  };
+  const oss = new MutationObserver(segnaScheda);
+  oss.observe(area, { attributes: true, attributeFilter: ['class'] });
+  for (const t of schede) oss.observe(t, { attributes: true, attributeFilter: ['aria-selected'] });
+  segnaScheda();
+  const analisi = sezione('Analisi', [madreAn, figliAn], 'bm-liv');
   const strumenti = sezione('Strumenti', [
     voce('tabella', 'Tabella strade raggiunte', () => { const t = $('rag-tabella'), c = t.classList.toggle('chiusa'); b.tabella.setAttribute('aria-pressed', String(!c)); mappa.resize(); }, { id: 'b-tabella', premuto: 'true' }),
     voce('cond', 'Condividi la vista', condividiVista),
@@ -799,7 +874,7 @@ function creaBarraMappa(mappa, home, info) {
   b.tema.querySelector('.bm-et').textContent = b.tema.dataset.tip = scuro() ? 'Tema chiaro' : 'Tema scuro';
   if (matchMedia('(max-width:640px)').matches) { $('rag-tabella').classList.add('chiusa'); b.tabella.setAttribute('aria-pressed', 'false'); }   // telefono: il foglio parte chiuso
   testa.append(esp);
-  el.append(testa, nav, livelli, strumenti);
+  el.append(testa, nav, livelli, analisi, strumenti);
   const mostraBussola = () => nav.classList.toggle('ruotata', Math.abs(mappa.getBearing()) > 1 || mappa.getPitch() > 1);
   mappa.on('rotate', mostraBussola); mappa.on('pitch', mostraBussola); mostraBussola();
   const ago = b.bussola.querySelector('.ago');

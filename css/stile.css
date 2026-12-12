@@ -1091,3 +1091,69 @@ body{grid-template-rows:minmax(0,1fr)}
   #fonti{--bx:50%;--by:30%;background-image:radial-gradient(14rem circle at var(--bx) var(--by),rgb(var(--lume)/var(--lume-b)),rgb(var(--lume)/0) 75%)}
 }
 @supports not (backdrop-filter:blur(1px)){#fonti{background:rgb(var(--sup-rgb)/.97)}}
+
+/* isoviste in legenda; voci dei tab annidate in «Analisi» */
+#leg-vista{max-width:16rem;margin-top:.5rem}
+.isv-stato{margin:.25rem 0 0;font-size:var(--t-xs);color:var(--mute);font-variant-numeric:tabular-nums}
+.isv-stato[hidden]{display:none}
+.barra-mappa.esteso .bm-scheda svg{width:1rem;height:1rem}
+/* la barra finisce sopra il gruppo in basso a destra (app.js dà il «bottom» al contenitore) e scorre se non ci sta */
+.maplibregl-ctrl-top-right{display:flex;flex-direction:column;align-items:flex-end}
+.maplibregl-ctrl-top-right>.barra-mappa{min-height:0;max-height:100%!important}
+.barra-mappa>*{flex:none}
+.maplibregl-ctrl-top-right>.barra-mappa.esteso{overflow-y:auto;scrollbar-width:none}
+@media (max-width:640px){.maplibregl-ctrl-top-right>.barra-mappa{overflow-y:auto}}
+
+/* tab «Vista» */
+.vista-testa h3{margin:.5rem 0 0;font-size:var(--t-s);text-transform:uppercase;letter-spacing:.05em;color:var(--acc)}
+.vista-via{margin:.125rem 0 0;font-size:var(--t-m);font-weight:600}
+.vista-esp{margin:0 0 .5rem;font-size:var(--t-s);color:var(--mute)}
+.vista-voto{display:flex;align-items:center;gap:1rem}
+.vista-voto p{margin:0}
+.vista-parole{font-weight:700;font-size:var(--t-m)}
+.vista-arco{width:6rem;height:6rem;flex:none}
+.vista-arco circle{fill:none;stroke-width:8;stroke-linecap:round}
+.vista-arco-f{stroke:var(--line)}
+.vista-arco text{text-anchor:middle;fill:var(--ink)}
+.vista-arco-n{font-size:28px;font-weight:700}
+.vista-arco-s{font-size:11px;fill:var(--mute)!important}
+.vista-numeri{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.5rem 0}
+.vista-numeri>div{border:1px solid var(--line);border-radius:var(--r-s);background:var(--sup);padding:.375rem .5rem}
+.vista-numeri dt{font-size:var(--t-xs);color:var(--mute);line-height:1.25}
+.vista-numeri dd{margin:.25rem 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.vista-coppia{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:flex-start;margin:.75rem 0}
+.vista-bussola{flex:1 1 100%;min-width:0;max-width:22rem;margin:0 auto}
+.vista-bussola svg{display:block;width:100%;height:auto}
+.vista-valori{flex:1 1 11rem;min-width:0}
+.vista-valori h4,.vista-sez h4{margin:0 0 .375rem;font-size:var(--t-s)}
+.vista-voce{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:.5rem;font-size:var(--t-xs);margin-bottom:.375rem}
+.vista-voce b{font-variant-numeric:tabular-nums}
+.vista-barra{grid-column:1/-1;height:.25rem;border-radius:99px;background:var(--line);overflow:hidden}
+.vista-barra i{display:block;height:100%}
+.vista-ico{width:1rem;height:1rem;margin-right:.3125rem;vertical-align:-.1875rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vista-centro{fill:var(--sup)}
+.vista-guida{fill:none;stroke:var(--mute);stroke-width:.6;opacity:.7}
+.vista-metri{font-size:8px;fill:var(--ink);paint-order:stroke;stroke:var(--sup);stroke-width:2.5px}
+.vista-card{font-size:15px;font-weight:700;text-anchor:middle;fill:var(--ink)}
+.vista-tondo{fill:#fff;stroke:#555;stroke-width:1}
+.vista-glifo{fill:none;stroke:#222;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vista-sez{margin:.75rem 0}
+.vista-frasi{margin:0;padding-left:1.1rem;font-size:var(--t-s)}
+.vista-grafico{display:block;width:100%;height:3.5rem;cursor:pointer;background:var(--sup);border-radius:var(--r-s)}
+.vista-tacca{stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.vista-dove{margin:0 0 .25rem;font-size:var(--t-xs);color:var(--mute);font-variant-numeric:tabular-nums}
+/* con «Vista» le voci in basso sono otto: sugli schermi stretti l'etichetta si rimpicciolisce */
+@media (max-width:420px){.schede-app button{font-size:.625rem;letter-spacing:-.01em}}
+/* legenda delle isoviste: scala del voto e voci della bussola, una per riga */
+#leg-vista summary.isv-stato{display:list-item;list-style:disclosure-closed inside;cursor:pointer}
+#leg-vista details[open]>summary.isv-stato{list-style-type:disclosure-open}
+.legenda #leg-vista summary::after{content:none}
+.isv-tit{margin:.5rem 0 .25rem;font-size:var(--t-xs);font-weight:600}
+.isv-scala{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.legenda .isv-scala i{width:auto;height:.625rem;margin:0;border-radius:2px}
+.isv-soglie{display:flex;justify-content:space-between;font-size:var(--t-xs);color:var(--mute);font-variant-numeric:tabular-nums}
+.legenda ul.isv-voci{display:grid;gap:.25rem;margin:0}
+.isv-voci li{display:flex;align-items:center;gap:.5rem;font-size:var(--t-xs)}
+.isv-voci svg{flex:none;width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* con le isoviste la legenda è lunga: su desktop scorre invece di uscire dall'alto */
+@media (min-width:641px){.legenda:has(#leg-vista:not([hidden])){max-height:calc(100% - 1.2rem);overflow:hidden auto;overscroll-behavior:contain}}

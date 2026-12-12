@@ -1,22 +1,68 @@
 // Isoviste di una via: campiona, legge gli edifici attorno, calcola punto per punto. Il lettore dei tile arriva da fuori.
-import { proiezione, creaIndice, dentroEdificio, isovista, campiona, inPoligoni } from './geometria.js';
-import { tileAttorno } from './tile.js';
+import { proiezione, creaIndice, dentroEdificio, isovista, campiona, inPoligoni } from './geometria.js?v=1';
+import { SOGLIE, HW_PEDONE, HW_AUTO } from './config.js?v=3';
+import { vociPunto } from './voci.js?v=2';
+import { uscite } from './bussola.js?v=4';
+import { trattoVicino, alberiLungo, toccaVerde, luoghiVisibili, categorie } from './attorno.js?v=2';
+import { tileAttorno } from './tile.js?v=2';
+
+const tipoStrada = hw => (HW_PEDONE.includes(hw) ? 'pedone' : HW_AUTO.includes(hw) ? 'auto' : null);
 
 // `comune` = geometrie GeoJSON dove gli edifici sono noti: fuori di lì il punto non si calcola (sembrerebbe tutto aperto).
-export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, comune) {
-  const campioni = campiona(parti, pezzi, cfg.passo);
-  const tile = tileAttorno(campioni.map(c => c.lonlat), cfg.margine, cfg.zoom);
-  const edifici = (await Promise.all(tile.map(([x, y]) => leggiTile(x, y)))).flat();
-  const pr = proiezione(campioni[0].lonlat);
+// `attorno` = {osm, luoghi, leggiStrade}; quel che manca lascia «n.d.» le voci che ne dipendono.
+export async function calcolaVia({ parti, pezzi }, leggiTile, cfg, avanzamento, comune, attorno = {}) {
+  const campioni = campiona(parti, pezzi, cfg.passo), lonlat = campioni.map(c => c.lonlat);
+  const pr = proiezione(campioni[0].lonlat), xy = lonlat.map(pr.xy);
+  const { osm, luoghi, leggiStrade } = attorno;
+
+  // costa: dove è a tiro servono edifici fino a 300 m
+  const indiceCosta = osm && creaIndice(osm.costa.map(l => ({ anelli: [l.map(pr.xy)] })));
+  const lontano = { raggio: SOGLIE.costa, raggi: cfg.raggi };
+  const costa = xy.map(p => {
+    if (!indiceCosta) return null;
+    const d = isovista(p, indiceCosta, lontano).d;
+    return d.some(v => v < SOGLIE.costa) ? d : null;
+  });
+  const tile = new Map();
+  for (const t of [...tileAttorno(lonlat, cfg.margine, cfg.zoom), ...tileAttorno(lonlat.filter((_, i) => costa[i]), SOGLIE.costa + 20, cfg.zoom)]) tile.set(t.join('/'), t);
+  const [edifici, strade] = await Promise.all([
+    Promise.all([...tile.values()].map(([x, y]) => leggiTile(x, y))).then(v => v.flat()),
+    leggiStrade ? Promise.all(tileAttorno(lonlat, 80, cfg.zoomStrade).map(([x, y]) => leggiStrade(x, y))).then(v => v.flat()).catch(() => null) : null,
+  ]);
   const indice = creaIndice(edifici.map(e => ({ h: e.h, anelli: e.anelli.map(a => a.map(pr.xy)) })));
-  const punti = [];
+  const indiceStrade = strade?.length ? creaIndice(strade.map(s => ({ ...s, anelli: [s.linea.map(pr.xy)] }))) : null;
+  const elencoLuoghi = luoghi ? categorie(luoghi.bisogni) : null;
+  const indiceLuoghi = elencoLuoghi && creaIndice(elencoLuoghi.map((l, i) => { const q = pr.xy(l.lonlat); return { anelli: [[q]], xy: q, cat: l.cat, i }; }));
+  const alberi = osm && osm.alberi.map(a => pr.xy(a));
+  const indiceAlberi = alberi && creaIndice(alberi.map(a => ({ anelli: [[a]], xy: a })));
+  const indiceVerde = osm && creaIndice(osm.verde.map(anelli => ({ anelli: anelli.map(a => a.map(pr.xy)) })));
+  const contaAlberi = alberi && alberiLungo(campioni, xy, alberi, campioni.at(-1).m);
+
+  const punti = [], usati = new Map();   // usati: luogo → posizione nell'elenco restituito
   let scartati = 0, fuori = 0;
   campioni.forEach((c, i) => {
-    const xy = pr.xy(c.lonlat);
-    if (comune && !inPoligoni(c.lonlat, comune)) fuori++;
-    else if (dentroEdificio(xy, indice)) scartati++;   // portici e passaggi coperti
-    else punti.push({ ...c, ...isovista(xy, indice, cfg) });
+    const p = xy[i];
     if (avanzamento && i % 50 === 49) avanzamento((i + 1) / campioni.length);
+    if (comune && !inPoligoni(c.lonlat, comune)) { fuori++; return; }
+    if (dentroEdificio(p, indice)) { scartati++; return; }   // portici e passaggi coperti
+    const iso = isovista(p, indice, cfg), n = iso.d.length;
+    const strada = indiceStrade && trattoVicino(p, indiceStrade, SOGLIE.trattoStrada);
+    const verde = osm && toccaVerde(p, iso, indiceVerde, indiceAlberi, cfg);
+    const visibili = indiceLuoghi && luoghiVisibili(p, iso, indiceLuoghi, cfg.raggio);
+    let acqua = null;
+    if (osm) {
+      acqua = new Uint8Array(n);
+      if (costa[i]) { const muri = isovista(p, indice, lontano).d; for (let k = 0; k < n; k++) acqua[k] = costa[i][k] < muri[k] ? 1 : 0; }
+    }
+    const versoNegozi = new Uint8Array(n);
+    for (const l of visibili || []) for (let j = -5; j <= 5; j++) versoNegozi[(Math.round(l.az * n / 360) + j + n) % n] = 1;   // ±10°
+    const { voci, voto } = vociPunto(iso, { raggio: cfg.raggio, alberiPer100: contaAlberi ? contaAlberi(c.m) : null,
+      toccaVerde: verde ? verde.prato : null, strada, luoghi: visibili, acqua });
+    const vie = indiceStrade ? uscite(p, iso.d, indiceStrade.vicini(p, 35), tipoStrada) : [];
+    const indici = (visibili || []).map(l => { if (!usati.has(l.i)) usati.set(l.i, usati.size); return usati.get(l.i); });
+    punti.push({ ...c, ...iso, voci, voto, luoghi: indici, uscite: vie, hw: strada?.hw ?? null,
+      dir: { verde: verde ? verde.verso : null, acqua, negozi: versoNegozi } });
   });
-  return { punti, scartati, fuori };
+  return { punti, scartati, fuori, luoghi: [...usati.keys()].map(i => elencoLuoghi[i]),
+    mancanti: [!osm && 'alberi, verde e costa', !elencoLuoghi && 'luoghi', !indiceStrade && 'qualità delle strade'].filter(Boolean) };
 }

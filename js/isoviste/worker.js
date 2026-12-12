@@ -1,20 +1,23 @@
 // Web Worker delle isoviste (type: module). Riceve {id, parti, pezzi}, risponde {id, punti, scartati, fuori} o {id, errore}.
-import { CONFIG } from './config.js';
-import { creaLettore } from './tile.js';
-import { calcolaVia } from './calcolo.js';
+import { CONFIG } from './config.js?v=3';
+import { creaLettore, strada } from './tile.js?v=2';
+import { calcolaVia } from './calcolo.js?v=5';
 
-const leggi = creaLettore(CONFIG.edificato, CONFIG);
+const leggi = creaLettore(CONFIG.edificato, { zoom: CONFIG.zoom, strato: CONFIG.stratoEdifici });
+const leggiStrade = creaLettore(CONFIG.walkably, { zoom: CONFIG.zoomStrade, strato: CONFIG.stratoStrade, trasforma: strada });
 
-// Il comune è l'unione delle circoscrizioni: fuori non ci sono edifici nei tile.
-let comune = null;
-const leggiComune = () => (comune ||= fetch(new URL('../../data/territori.geojson', import.meta.url))
-  .then(r => { if (!r.ok) throw new Error('confini non disponibili'); return r.json(); })
-  .then(t => t.features.filter(f => f.properties.livello === 'circ').map(f => f.geometry))
-  .catch(e => { comune = null; throw e; }));
+// Scarica una volta sola; dopo un errore si riprova.
+const unaVolta = url => { let p = null; return () => (p ||= fetch(new URL(url, import.meta.url))
+  .then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); })
+  .catch(e => { p = null; throw e; })); };
+const leggiConfini = unaVolta('../../data/territori.geojson'), leggiOsm = unaVolta(CONFIG.osm), leggiLuoghi = unaVolta(CONFIG.luoghi);
 
 self.onmessage = async ({ data: { id, parti, pezzi } }) => {
   try {
-    const r = await calcolaVia({ parti, pezzi }, leggi, CONFIG, quota => self.postMessage({ id, quota }), await leggiComune());
+    // il comune è l'unione delle circoscrizioni: fuori non ci sono edifici nei tile
+    const [t, osm, luoghi] = await Promise.all([leggiConfini(), leggiOsm().catch(() => null), leggiLuoghi().catch(() => null)]);
+    const comune = t.features.filter(f => f.properties.livello === 'circ').map(f => f.geometry);
+    const r = await calcolaVia({ parti, pezzi }, leggi, CONFIG, quota => self.postMessage({ id, quota }), comune, { osm, luoghi, leggiStrade });
     self.postMessage({ id, ...r });
   } catch (e) {
     self.postMessage({ id, errore: String(e?.message || e) });

@@ -5,6 +5,7 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
   const testo = (b) => (b.textContent || '').replace(/\s+/g, ' ').trim();
   const TAB = {
     'tab-scheda': 'Profilo altimetrico della strada scelta',
+    'tab-vista': 'Che cosa si vede da ogni punto della via (isoviste)',
     'tab-accessibilita': 'Quante vie hanno pendenze difficili, per territorio',
     'tab-isocrone': 'Quanto si raggiunge a piedi, in carrozzina, in bici o in e-bike',
     'tab-percorso': 'Percorso in carrozzina tra due punti, con pendenza massima regolabile',
@@ -13,7 +14,7 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
     'tab-misura': 'Come sono stati calcolati i valori',
   };
   const INFO = { fonti: 'Fonti dei dati', guida: 'Guida all’uso', credits: 'Crediti' };
-  const AZ = { mappa: 'Torna alla mappa', scheda: 'Profilo della strada scelta', accessibilita: 'Accessibilità per territorio', isocrone: 'Raggiungibilità a piedi, in carrozzina, in bici o in e-bike', percorso: 'Percorso in carrozzina', incidenti: 'Incidenti per pendenza' };
+  const AZ = { mappa: 'Torna alla mappa', scheda: 'Profilo della strada scelta', vista: 'Che cosa si vede dalla via', accessibilita: 'Accessibilità per territorio', isocrone: 'Raggiungibilità a piedi, in carrozzina, in bici o in e-bike', percorso: 'Percorso in carrozzina', incidenti: 'Incidenti per pendenza' };
 
   function descrivi(b) {
     if (b.id && TAB[b.id]) return TAB[b.id];

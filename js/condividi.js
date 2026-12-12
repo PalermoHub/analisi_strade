@@ -19,7 +19,7 @@ const campi = forma => v => {
   return Object.keys(out).length ? out : undefined;
 };
 
-export const TAB = ['scheda', 'accessibilita', 'raggio', 'isocrone', 'percorso', 'incidenti', 'misura'];
+export const TAB = ['scheda', 'vista', 'accessibilita', 'raggio', 'isocrone', 'percorso', 'incidenti', 'misura'];
 const FILTRI = ['circ', 'quart', 'upl', 'via', 'classe', 'tipo', 'strada', 'ciclo', 'barr', 'senso', 'verso'];
 
 const CAMPI = {
