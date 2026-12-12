@@ -1,6 +1,6 @@
 // Le voci 0–100 di un punto e il voto. Puro: i dati mancanti arrivano come null e restano «n.d.», mai zero.
-import { breve } from './luoghi.js?v=1';
-import { VOCI, SOGLIE, GIUDIZI, CATEGORIE, HW_PEDONE, HW_AUTO } from './config.js?v=4';
+import { breve } from './luoghi.js?v=2';
+import { VOCI, SOGLIE, GIUDIZI, CATEGORIE, HW_PEDONE, HW_AUTO } from './config.js?v=5';
 
 const cento = x => Math.max(0, Math.min(100, x));
 const quota = a => a.reduce((s, v) => s + (v ? 1 : 0), 0) / a.length;
@@ -55,6 +55,8 @@ export function vociPunto({ d, h }, { raggio, alberiPer100, toccaVerde, strada, 
 }
 
 // «Cosa dice la bussola»: frasi da regole sui dati. `luoghi` = quelli visibili (null = dato non disponibile).
+export const COME = { sopra: 'sopra i tetti', ingresso: 'l’ingresso' };
+
 export function frasi(p, luoghi, segnalati = []) {
   const out = [p.voto == null ? 'Dati insufficienti per un giudizio.'
     : `Per la camminata quotidiana il punto risulta di qualità ${giudizio(Math.round(p.voto)).testo} (${Math.round(p.voto)}/100).`];
@@ -72,7 +74,7 @@ export function frasi(p, luoghi, segnalati = []) {
   if (p.voci.verde != null && p.voci.verde < 10) out.push('Poco verde mappato: OpenStreetMap è incompleto, alberi e aiuole possono mancare.');
   if (p.voci.acqua > 0) out.push('Da questo punto si vede il mare.');
   for (const [classe, titolo] of [['monumenti', 'Monumenti e luoghi in vista'], ['uffici', 'Uffici comunali in vista']]) {
-    const nomi = segnalati.filter(s => s.classe === classe).map(s => breve(s.nome));
+    const nomi = segnalati.filter(s => s.classe === classe).map(s => breve(s.nome) + (COME[s.modo] ? ` (${COME[s.modo]})` : ''));
     if (nomi.length) out.push(`${titolo}: ${nomi.slice(0, 5).join(', ')}${nomi.length > 5 ? ` e altri ${nomi.length - 5}` : ''}.`);
   }
   return out;

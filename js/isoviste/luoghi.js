@@ -1,6 +1,6 @@
 // Che cos'è ciò che si vede: tipi in italiano, direzione, civico più vicino, monumenti e uffici in vista. Funzioni pure.
-import { inAnelli } from './geometria.js?v=2';
-import { SOGLIE } from './config.js?v=4';
+import { inAnelli, sopraITetti } from './geometria.js?v=3';
+import { SOGLIE } from './config.js?v=5';
 
 const RAD = Math.PI / 180;
 
@@ -44,11 +44,15 @@ export function rotta(p, q) {
   return { m: Math.hypot(dx, dy), az: (Math.atan2(dx, dy) / RAD + 360) % 360 };
 }
 
-export function segnalatiDa(dati) {
+// `accessi` = {accessi: [{di: [lon, lat] del luogo, porta: [lon, lat]}]}: un luogo può avere più ingressi.
+export function segnalatiDa(dati, accessi) {
   return [
     ...dati.monumenti.map(([lon, lat, nome, categoria, descrizione, foto, url, fonte]) => ({ classe: 'monumenti', lonlat: [lon, lat], nome, tipo: categoria, descrizione, foto, url, fonte })),
     ...dati.uffici.map(([lon, lat, nome, indirizzo, uffici]) => ({ classe: 'uffici', lonlat: [lon, lat], nome, tipo: 'Sede di uffici comunali', indirizzo, uffici })),
-  ];
+  ].map(s => {
+    const porte = (accessi?.accessi || []).filter(a => Math.abs(a.di[0] - s.lonlat[0]) < 1e-5 && Math.abs(a.di[1] - s.lonlat[1]) < 1e-5).map(a => a.porta);
+    return porte.length ? { ...s, porte } : s;
+  });
 }
 
 const distSegmento = ([x, y], [ax, ay], [bx, by]) => {
@@ -57,21 +61,40 @@ const distSegmento = ([x, y], [ax, ay], [bx, by]) => {
 };
 const sulBordo = (q, anelli) => anelli.some(a => a.some((v, i) => i && distSegmento(q, a[i - 1], v) <= 0.5));
 
-/* Il punto di un monumento o di una sede sta spesso in mezzo all'edificio: è in vista se si vede il suo edificio
-   (un raggio si ferma su quel muro), se cade nell'isovista o a non più di 5 m da un muro colpito. `s.xy` in metri. */
-export function segnalatiInVista(p, iso, indiceSegnalati, indiceEdifici, raggio) {
-  const n = iso.d.length;
+// La sagoma del luogo: gli edifici che ne contengono il punto (`dentro`), o il più vicino entro 5 m (il punto cade a volte fuori).
+function sagoma(xy, indice) {
+  const dentro = [...indice.vicini(xy, 0)].filter(e => inAnelli(xy, e.anelli));
+  if (dentro.length) return { dentro: true, edifici: dentro };
+  let migliore = null, min = SOGLIE.facciata;
+  for (const e of indice.vicini(xy, SOGLIE.facciata)) {
+    for (const a of e.anelli) a.forEach((v, i) => { if (!i) return; const m = distSegmento(xy, a[i - 1], v); if (m <= min) { min = m; migliore = e; } });
+  }
+  return { dentro: false, edifici: migliore ? [migliore] : [] };
+}
+
+/* Il punto di un monumento o di una sede sta spesso in mezzo all'edificio. È in vista se, nell'ordine: si vede il suo
+   edificio o il punto stesso ('facciata': un raggio si ferma su quel muro, il punto cade nell'isovista o a non più di 5 m
+   da un muro colpito); si vede un suo ingresso ('ingresso'); la sommità spunta sopra gli ostacoli ('sopra').
+   `s.xy` e `s.porte` in metri. Restituisce [{i, modo}], dal più vicino. */
+export function segnalatiInVista(p, iso, indiceSegnalati, indiceEdifici, cfg) {
+  const { raggio } = cfg, n = iso.d.length;
   const colpi = [];
   iso.d.forEach((d, k) => { if (d < raggio) colpi.push([p[0] + d * Math.sin(k * 2 * Math.PI / n), p[1] + d * Math.cos(k * 2 * Math.PI / n)]); });
+  const scoperto = (q, entro) => { const { m, az } = rotta(p, q); return m <= iso.d[Math.round(az * n / 360) % n] || colpi.some(c => Math.hypot(c[0] - q[0], c[1] - q[1]) <= entro); };
   const out = [];
   for (const s of indiceSegnalati.vicini(p, raggio)) {
-    const { m, az } = rotta(p, s.xy);
+    const { m } = rotta(p, s.xy);
     if (m > raggio) continue;
-    if (m <= iso.d[Math.round(az * n / 360) % n]
-      || colpi.some(c => Math.hypot(c[0] - s.xy[0], c[1] - s.xy[1]) <= SOGLIE.facciata)
-      || [...indiceEdifici.vicini(s.xy, 0)].some(e => inAnelli(s.xy, e.anelli) && colpi.some(c => sulBordo(c, e.anelli)))) out.push({ i: s.i, m });
+    let sua = null;
+    const suo = () => (sua ||= sagoma(s.xy, indiceEdifici));
+    // di un edificio solo vicino contano i muri accanto al punto, non il retro, e non presta l'altezza
+    const muro = c => (suo().dentro || Math.hypot(c[0] - s.xy[0], c[1] - s.xy[1]) <= SOGLIE.accanto) && suo().edifici.some(e => sulBordo(c, e.anelli));
+    const modo = scoperto(s.xy, SOGLIE.facciata) || colpi.some(muro) ? 'facciata'
+      : s.porte?.some(q => rotta(p, q).m <= raggio && scoperto(q, SOGLIE.porta)) ? 'ingresso'
+        : suo().dentro && sopraITetti(p, suo().edifici, indiceEdifici, cfg, { occhio: SOGLIE.occhio, margine: SOGLIE.sporge }) ? 'sopra' : null;
+    if (modo) out.push({ i: s.i, m, modo });
   }
-  return out.sort((a, b) => a.m - b.m).map(x => x.i);
+  return out.sort((a, b) => a.m - b.m).map(({ i, modo }) => ({ i, modo }));
 }
 
 // «Via Maqueda 201»: il civico entro `entro` metri. `indice` di {xy, testo}.

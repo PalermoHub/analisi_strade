@@ -1,10 +1,10 @@
 // Isoviste in mappa: alone dell'area vista lungo la via, linea per apertura, punto trascinabile con la sua isovista.
-import { CONFIG, VOCI, NEUTRO, GIUDIZI, CATEGORIE, COLORE_ALONE } from './config.js?v=4';
-import { bussola, spicchi, ICONE, DISEGNI } from './bussola.js?v=5';
-import { poligonoVisto, proiezione } from './geometria.js?v=2';
-import { linea, piuVicino, tela } from './strati.js?v=3';
+import { CONFIG, VOCI, NEUTRO, GIUDIZI, CATEGORIE, COLORE_ALONE } from './config.js?v=5';
+import { bussola, spicchi, ICONE, DISEGNI } from './bussola.js?v=6';
+import { poligonoVisto, proiezione } from './geometria.js?v=3';
+import { linea, piuVicino, tela } from './strati.js?v=4';
 import { creaPercorso, percorsoPuntoA } from '../geo.js';
-import { TIPI_IT, verso, rotta, breve } from './luoghi.js?v=1';
+import { TIPI_IT, verso, rotta, breve } from './luoghi.js?v=2';
 import { disegnaIcona, COLORI_SERVIZIO } from '../mappa_isocrone.js?v=9';
 
 const FOTO = 'https://palermodigitaltwin.opendatasicilia.it/dati/monumenti/';
@@ -184,7 +184,7 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
 
   function lavoratore() {
     if (worker) return worker;
-    worker = new Worker(new URL('./worker.js?v=6', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./worker.js?v=7', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.id !== richiesta) return;   // risposta di una via lasciata
       if (data.quota !== undefined) { di(`Calcolo le isoviste… ${fmt(data.quota * 100)}%`); return; }
@@ -236,6 +236,9 @@ export function creaIsoviste(map, { legenda, sotto, onCambio, onStato }) {
     box.append(nodo('strong', l.nome || tipo[0].toUpperCase() + tipo.slice(1)));
     if (l.nome) box.append(nodo('div', tipo));
     box.append(nodo('div', `A ${fmt(m)} m verso ${verso(az)}`));
+    const modo = idStrato === 'isv-segnalati' && ris.punti[scelto].comeSegnalati?.[ris.punti[scelto].segnalati.indexOf(k)];
+    if (modo === 'sopra') box.append(nodo('div', 'Si vede sopra i tetti'));
+    if (modo === 'ingresso') box.append(nodo('div', 'Da qui si vede l’ingresso'));
     if (l.indirizzo) box.append(nodo('div', l.indirizzo));
     else if (l.civico) box.append(nodo('div', `Vicino a ${l.civico}`));
     if (l.uffici) box.append(nodo('div', l.uffici.length === 1 ? '1 ufficio' : `${l.uffici.length} uffici`));

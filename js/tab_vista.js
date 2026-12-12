@@ -1,8 +1,8 @@
 // Tab «Vista»: la bussola dell'esposizione. Riceve lo stato dal modulo mappa (un solo calcolo, una sola geometria).
-import { sigla } from './isoviste/strati.js?v=3';
-import { CONFIG, VOCI, NEUTRO } from './isoviste/config.js?v=4';
-import { bussola, spicchi, ICONE, DISEGNI } from './isoviste/bussola.js?v=5';
-import { giudizio, frasi } from './isoviste/voci.js?v=3';
+import { sigla } from './isoviste/strati.js?v=4';
+import { CONFIG, VOCI, NEUTRO } from './isoviste/config.js?v=5';
+import { bussola, spicchi, ICONE, DISEGNI } from './isoviste/bussola.js?v=6';
+import { giudizio, frasi } from './isoviste/voci.js?v=4';
 
 const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; };
 const fmt = (n, dec = 0) => n.toLocaleString('it-IT', { maximumFractionDigits: dec, minimumFractionDigits: dec });
@@ -122,7 +122,7 @@ export function creaTabVista(corpo, { onPunto }) {
       r.b.style.width = `${v || 0}%`;
     }
     disegnaBussola(punto);
-    elenco.replaceChildren(...frasi(punto, st.luoghi && punto.voci.negozi != null ? punto.luoghi.map(k => st.luoghi[k]) : null, st.segnalati ? punto.segnalati.map(k => st.segnalati[k]) : []).map(t => el('li', '', t)));
+    elenco.replaceChildren(...frasi(punto, st.luoghi && punto.voci.negozi != null ? punto.luoghi.map(k => st.luoghi[k]) : null, st.segnalati ? punto.segnalati.map((k, j) => ({ ...st.segnalati[k], modo: punto.comeSegnalati?.[j] })) : []).map(t => el('li', '', t)));
     if (disegnati !== punti) { disegnati = punti; disegnaFasce(); }
     const x = lung ? punto.m / lung * 1000 : 0;
     tacca.setAttribute('x1', x); tacca.setAttribute('x2', x);

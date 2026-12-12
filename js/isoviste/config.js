@@ -13,6 +13,7 @@ export const CONFIG = {
   luoghi: 'https://palermodigitaltwin.opendatasicilia.it/dati/camminabilita/luoghi_osm.json',
   osm: '../../data/isoviste_osm.json',   // alberi, verde e costa (scripts/isoviste_osm.py)
   segnalati: '../../data/isoviste_segnalati.json',   // monumenti e uffici, solo da mostrare (scripts/isoviste_segnalati.py)
+  accessi: '../../data/isoviste_accessi.json',       // ingressi di monumenti e uffici, curati a mano
   civici: '../../data/civici.json',
 };
 
@@ -36,6 +37,9 @@ export const SOGLIE = {
   trattoStrada: 15,    // m: tratto Walkably più vicino al punto
   luoghi: 60,          // m: oltre, un luogo non è «visibile»
   facciata: 5,         // m dal punto d'impatto di un raggio
+  accanto: 20,         // m: muri dell'edificio vicino che valgono per un luogo con il punto fuori sagoma
+  porta: 2.5,          // m: un ingresso si vede solo da vicino al muro colpito (non da dietro)
+  occhio: 1.6, sporge: 1,   // m: altezza di chi guarda, e quanto un edificio deve spuntare sopra gli ostacoli
   luoghiPieni: 8, categoriePiene: 4,
   costa: 300,          // m
   acquaRaggi: 0.25,

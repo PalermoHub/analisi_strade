@@ -83,30 +83,70 @@ function direzioneAperta(d) {
   return { azimut: ((inizio + (migliore - 1) / 2) * 360 / n) % 360, d: max };
 }
 
+// Seni e coseni dei raggi, calcolati una volta per ogni numero di raggi.
+const tavole = new Map();
+function direzioni(raggi) {
+  if (!tavole.has(raggi)) {
+    const a = Array.from({ length: raggi }, (_, k) => k * 2 * Math.PI / raggi);
+    tavole.set(raggi, { sin: a.map(Math.sin), cos: a.map(Math.cos) });
+  }
+  return tavole.get(raggi);
+}
+
+// Ogni incontro tra i raggi da (px, py) e i muri di un poligono: segna(raggio, distanza).
+function incroci(px, py, anelli, sin, cos, segna) {
+  const raggi = sin.length, passo = 360 / raggi;
+  for (const a of anelli) {
+    for (let i = 1; i < a.length; i++) {
+      const ax = a[i - 1][0] - px, ay = a[i - 1][1] - py, bx = a[i][0] - px, by = a[i][1] - py;
+      const ex = bx - ax, ey = by - ay, num = ax * ey - ay * ex;
+      // si provano solo i raggi compresi nell'arco sotto cui il punto vede il muro
+      const za = Math.atan2(ax, ay) / RAD, delta = ((Math.atan2(bx, by) / RAD - za + 540) % 360) - 180;
+      const da = delta >= 0 ? za : za + delta;
+      for (let j = Math.ceil((da - 1e-7) / passo); j <= Math.floor((da + Math.abs(delta) + 1e-7) / passo); j++) {
+        const k = ((j % raggi) + raggi) % raggi;
+        const den = sin[k] * ey - cos[k] * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const u = num / den;
+        if (u > 0) segna(k, u);
+      }
+    }
+  }
+}
+
+/* La sommità di `bersagli` (edifici {anelli, h}) spunta sopra gli ostacoli? Occhio a `occhio` m, devono sporgere almeno `margine` m.
+   Un ostacolo di altezza ignota copre; terreno e alberi non contano. */
+export function sopraITetti(p, bersagli, indice, { raggio, raggi }, { occhio, margine }) {
+  const { sin, cos } = direzioni(raggi);
+  const vicino = new Map();   // raggio → {u, soglia}: primo muro del bersaglio e pendenza da superare
+  for (const b of bersagli) {
+    if (b.h == null) continue;
+    incroci(p[0], p[1], b.anelli, sin, cos, (k, u) => {
+      const soglia = (b.h - occhio - margine) / u;
+      if (u <= raggio && soglia > 0 && !(vicino.get(k)?.u <= u)) vicino.set(k, { u, soglia });
+    });
+  }
+  if (!vicino.size) return false;
+  const lontano = Math.max(...[...vicino.values()].map(v => v.u));
+  for (const e of indice.vicini(p, lontano)) {
+    if (bersagli.includes(e)) continue;
+    incroci(p[0], p[1], e.anelli, sin, cos, (k, u) => {
+      const v = vicino.get(k);
+      if (v && u < v.u - 0.01 && (e.h == null || (e.h - occhio) / u >= v.soglia)) vicino.delete(k);
+    });
+    if (!vicino.size) return false;
+  }
+  return true;
+}
+
 // Isovista di un punto: raggio i = azimut i·360/raggi da nord in senso orario.
 // d = distanza vista; h = altezza della facciata colpita (NaN se libero o altezza ignota).
 export function isovista([px, py], indice, { raggio, raggi }) {
   const passo = 360 / raggi;
   const d = new Float32Array(raggi).fill(raggio), h = new Float32Array(raggi).fill(NaN);
-  const sin = [], cos = [];
-  for (let k = 0; k < raggi; k++) { sin.push(Math.sin(k * passo * RAD)); cos.push(Math.cos(k * passo * RAD)); }
+  const { sin, cos } = direzioni(raggi);
   for (const p of indice.vicini([px, py], raggio)) {
-    for (const a of p.anelli) {
-      for (let i = 1; i < a.length; i++) {
-        const ax = a[i - 1][0] - px, ay = a[i - 1][1] - py, bx = a[i][0] - px, by = a[i][1] - py;
-        const ex = bx - ax, ey = by - ay, num = ax * ey - ay * ex;
-        // si provano solo i raggi compresi nell'arco sotto cui il punto vede il muro
-        const za = Math.atan2(ax, ay) / RAD, delta = ((Math.atan2(bx, by) / RAD - za + 540) % 360) - 180;
-        const da = delta >= 0 ? za : za + delta;
-        for (let j = Math.ceil((da - 1e-7) / passo); j <= Math.floor((da + Math.abs(delta) + 1e-7) / passo); j++) {
-          const k = ((j % raggi) + raggi) % raggi;
-          const den = sin[k] * ey - cos[k] * ex;
-          if (Math.abs(den) < 1e-9) continue;
-          const u = num / den;
-          if (u > 0 && u < d[k]) { d[k] = u; h[k] = p.h ?? NaN; }
-        }
-      }
-    }
+    incroci(px, py, p.anelli, sin, cos, (k, u) => { if (u < d[k]) { d[k] = u; h[k] = p.h ?? NaN; } });
   }
   let somma = 0;
   for (let k = 0; k < raggi; k++) somma += d[k] * d[(k + 1) % raggi];
